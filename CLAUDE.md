@@ -15,13 +15,25 @@ fushago/
 │   └── brand/              ← logo files
 ├── frontend/               ← React app (the website)
 │   ├── public/             ← logo-icon.svg and other static files
-│   └── src/                ← App.jsx (landing page), PitchArt.jsx (pitch drawing), index.css (brand colours/fonts)
+│   └── src/
+│       ├── App.jsx         ← the list of pages (routes)
+│       ├── pages/          ← HomePage.jsx (city + date → venues), VenuePage.jsx (free hours)
+│       ├── components/     ← Header.jsx, DateSelect.jsx (pieces used on several pages)
+│       ├── i18n.jsx        ← ALL website text, Albanian + English
+│       ├── api.js          ← talks to the back end (/api/...)
+│       ├── format.js       ← € prices, hours, dates
+│       ├── PitchArt.jsx    ← pitch drawing
+│       └── index.css       ← brand colours/fonts and all styles
 └── backend/                ← Express server
     ├── prisma/
     │   ├── schema.prisma   ← the data models (source of truth)
-    │   └── migrations/     ← database changes, in order
+    │   ├── migrations/     ← database changes, in order
+    │   └── seed.js         ← made-up sample venues (npm run seed; deletes all data first!)
     └── src/
         ├── server.js       ← starts the server, /health
+        ├── routes/venues.js← public API: /api/search-options, /api/venues, /api/venues/:id
+        ├── slots.js        ← which hours are free (rules 1, 2, 3, 9, 10, 13)
+        ├── time.js         ← dates/hours in venue time (Europe/Belgrade)
         ├── db.js           ← shared Prisma connection
         └── ai.js           ← shared Claude AI connection (key in .env, not used yet)
 ```
@@ -29,7 +41,7 @@ fushago/
 ## Commands
 First time (once):
 ```bash
-cd backend && npm install && cp .env.example .env && npx prisma migrate dev
+cd backend && npm install && cp .env.example .env && npx prisma migrate dev && npm run seed
 cd ../frontend && npm install
 ```
 Every day (two terminals):
@@ -43,4 +55,5 @@ After changing `backend/prisma/schema.prisma`: `cd backend && npx prisma migrate
 - Use only the brand colours and fonts from `docs/brand-book.md` (Poppins + Inter; #12A150, #0B1F17, #C8F31D, #F4F7F2).
 - Money is stored in euro cents as whole numbers.
 - Never commit `.env` or `*.db` files.
+- All website text goes in `frontend/src/i18n.jsx`, in both Albanian and English.
 - The owner is a beginner: keep code simple, add short comments, explain changes in plain words.

@@ -1,7 +1,9 @@
 // Decoration for the landing page: a 5-a-side pitch seen from above.
 // Pure SVG drawing (no images to load), only brand colours.
+import { useLanguage } from './i18n.jsx';
 
 function PitchArt() {
+  const { t } = useLanguage();
   return (
     <div className="pitch-art" aria-hidden="true">
       <svg viewBox="0 0 400 260" className="pitch-svg">
@@ -55,8 +57,8 @@ function PitchArt() {
       <div className="slot-card">
         <span className="slot-dot" />
         <div>
-          <strong>Sonte 20:00</strong>
-          <span>Fusha 1 · E lirë</span>
+          <strong>{t('artTime')}</strong>
+          <span>{t('artPitch')}</span>
         </div>
       </div>
     </div>

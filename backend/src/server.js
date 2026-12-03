@@ -21,6 +21,9 @@ app.get('/health', async (req, res) => {
   }
 });
 
+// Public API for browsing venues and free slots (see src/routes/venues.js)
+app.use('/api', require('./routes/venues'));
+
 app.listen(PORT, () => {
   console.log(`FushaGo back end running on http://localhost:${PORT}`);
 });
