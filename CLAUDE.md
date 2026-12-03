@@ -22,7 +22,8 @@ fushago/
     │   └── migrations/     ← database changes, in order
     └── src/
         ├── server.js       ← starts the server, /health
-        └── db.js           ← shared Prisma connection
+        ├── db.js           ← shared Prisma connection
+        └── ai.js           ← shared Claude AI connection (key in .env, not used yet)
 ```
 
 ## Commands
