@@ -507,6 +507,102 @@ h1 {
   }
 }
 
+/* ---------- Admin pages ---------- */
+.admin-page {
+  max-width: 520px;
+  margin: 24px auto 0;
+}
+
+.admin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.admin-top h1 {
+  font-size: 36px;
+}
+
+.admin-top .button-secondary {
+  margin-top: 0;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* A light box on the dark page, used for forms */
+.card {
+  background: var(--chalk);
+  color: var(--night-turf);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form h1 {
+  font-size: 32px;
+}
+
+.form h2 {
+  font-family: var(--font-heading);
+  font-size: 22px;
+}
+
+.form .field {
+  flex: none;
+}
+
+.field input {
+  font-family: var(--font-body);
+  font-size: 16px; /* 16px stops phones from zooming in */
+  color: var(--night-turf);
+  background: #ffffff;
+  border: 2px solid rgba(11, 31, 23, 0.2);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--pitch-green);
+}
+
+.key-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.key-status code {
+  font-size: 15px;
+}
+
+.key-status .muted {
+  margin-top: 0;
+}
+
+.form-error {
+  color: #ffffff;
+  background: var(--night-turf);
+  border-left: 4px solid var(--floodlight-lime);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.form-ok {
+  margin-top: 16px;
+  font-weight: 600;
+}
+
 /* ---------- Bigger screens ---------- */
 @media (max-width: 1023px) {
   /* On phones the drawing is hidden, so the search and results come first */

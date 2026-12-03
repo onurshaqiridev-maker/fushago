@@ -18,6 +18,7 @@ The real source is [`backend/prisma/schema.prisma`](../backend/prisma/schema.pri
 | **RecurringBooking** | A team that plays every week at the same time ("every Tuesday 20:00"). | Pitch, creates Bookings |
 | **SlotBlock** | Time the owner closed a pitch (maintenance, tournament). | Pitch |
 | **Strike** | A penalty: 1 point for a no-show, 0.5 for a late cancellation. | the player (User) and the Booking it came from |
+| **Setting** | A website setting the admin changes in Admin → Settings, e.g. the Claude API key (`ANTHROPIC_API_KEY`). One row per setting. | — |
 
 ## Which rule lives where
 
@@ -143,6 +144,12 @@ Table SlotBlock {
   startsAt datetime
   endsAt datetime
   reason varchar
+}
+
+Table Setting {
+  key varchar [pk, note: 'e.g. ANTHROPIC_API_KEY']
+  value varchar
+  updatedAt datetime
 }
 
 Table Strike {

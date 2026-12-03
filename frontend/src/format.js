@@ -30,3 +30,11 @@ export function formatDate(dateStr, lang) {
   const names = NAMES[lang] || NAMES.en;
   return `${names.days[date.getUTCDay()]}, ${date.getUTCDate()} ${names.months[date.getUTCMonth()]}`;
 }
+
+// A saved moment (from the server) in the visitor's own time → 'Enj, 3 Dhj, 20:09'
+export function formatDateTime(isoString, lang) {
+  const moment = new Date(isoString);
+  const pad = (n) => String(n).padStart(2, '0');
+  const localDate = `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+  return `${formatDate(localDate, lang)}, ${pad(moment.getHours())}:${pad(moment.getMinutes())}`;
+}

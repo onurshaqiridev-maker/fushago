@@ -5,6 +5,7 @@
 require('dotenv').config();
 const prisma = require('../src/db');
 const { todayLocal, addDays, localToUtc } = require('../src/time');
+const { createAdmin } = require('./create-admin');
 
 const ONE_HOUR = 60 * 60 * 1000;
 
@@ -155,6 +156,9 @@ async function main() {
   await prisma.slotBlock.create({
     data: { pitchId: ylli1.id, startsAt: localToUtc(tomorrow, 22), endsAt: new Date(localToUtc(tomorrow, 23).getTime() + ONE_HOUR), reason: 'Mirëmbajtje e dritave' },
   });
+
+  // 8. The admin account again (step 1 deleted all users). Settings like the Claude key are kept.
+  await createAdmin();
 
   console.log(`✅ Sample data added: ${venues.length} venues (+1 waiting for approval), 2 users, some bookings.`);
 }

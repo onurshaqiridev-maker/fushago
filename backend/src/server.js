@@ -24,6 +24,9 @@ app.get('/health', async (req, res) => {
 // Public API for browsing venues and free slots (see src/routes/venues.js)
 app.use('/api', require('./routes/venues'));
 
+// Admin: log in and Settings (see src/routes/admin.js)
+app.use('/api/admin', require('./routes/admin'));
+
 app.listen(PORT, () => {
   console.log(`FushaGo back end running on http://localhost:${PORT}`);
 });

@@ -3,6 +3,8 @@ import { Route, Routes } from 'react-router';
 import Header from './components/Header.jsx';
 import HomePage from './pages/HomePage.jsx';
 import VenuePage from './pages/VenuePage.jsx';
+import AdminLoginPage from './pages/AdminLoginPage.jsx';
+import AdminSettingsPage from './pages/AdminSettingsPage.jsx';
 
 function App() {
   return (
@@ -13,6 +15,10 @@ function App() {
         <Route path="/" element={<HomePage />} />
         {/* fushago.app/venues/1?date=2026-12-04  → one venue and its free hours */}
         <Route path="/venues/:id" element={<VenuePage />} />
+        {/* fushago.app/admin  → admin log in (not linked anywhere, type the address) */}
+        <Route path="/admin" element={<AdminLoginPage />} />
+        {/* fushago.app/admin/settings  → Claude API key */}
+        <Route path="/admin/settings" element={<AdminSettingsPage />} />
         {/* Any other address → back to the start */}
         <Route path="*" element={<HomePage />} />
       </Routes>
