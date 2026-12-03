@@ -22,11 +22,19 @@ FushaGo is a mobile-first web app for players and pitch owners in Kosovo and Nor
 | [docs/stack.md](docs/stack.md) | Technologies and why |
 | [docs/data-model.md](docs/data-model.md) | What the product stores, with a diagram |
 
-## Run it
+## Try it in the browser (no installing)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/onurshaqiridev-maker/fushago/tree/claude/eloquent-feynman-vl7jqe)
+
+Click the button, then **Create codespace**. After about 2 minutes the website opens in a new tab,
+and the file `ADMIN-LOGIN.md` shows the admin email and password for `/admin`.
+
+## Run it on your computer
 Needs Node.js 22+.
 
 ```bash
-cd backend && npm install && cp .env.example .env && npx prisma migrate dev && npm run dev
+cd backend && npm install && cp .env.example .env
+# fill ADMIN_PASSWORD and SESSION_SECRET in backend/.env, then:
+npx prisma migrate dev && npm run seed && npm run dev
 ```
 Back end: http://localhost:3001/health
 
@@ -34,4 +42,4 @@ In a second terminal:
 ```bash
 cd frontend && npm install && npm run dev
 ```
-Front end (landing page): http://localhost:5173
+Website: http://localhost:5173 · Admin: http://localhost:5173/admin

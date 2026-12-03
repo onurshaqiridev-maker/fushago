@@ -11,6 +11,7 @@
 ```
 fushago/
 ├── CLAUDE.md               ← this file
+├── .devcontainer/          ← GitHub Codespaces: setup.sh (install, .env, database, ADMIN-LOGIN.md), start.sh
 ├── docs/                   ← business, brand, rules, stack, data model (read first)
 │   └── brand/              ← logo files
 ├── frontend/               ← React app (the website)
@@ -43,7 +44,9 @@ fushago/
 ```
 
 ## Commands
-First time (once):
+In the browser: GitHub → Code → Codespaces → Create codespace (everything installs and starts by itself).
+
+On a computer, first time (once):
 ```bash
 cd backend && npm install && cp .env.example .env    # then fill ADMIN_PASSWORD + SESSION_SECRET in .env
 npx prisma migrate dev && npm run seed                 # seed also creates the admin

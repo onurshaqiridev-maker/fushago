@@ -1,0 +1,24 @@
+// GitHub Codespaces: run FushaGo in the browser, no terminal needed.
+// On GitHub: Code → Codespaces → Create codespace. The website opens by itself.
+{
+  "name": "FushaGo",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+
+  // 1. Once, when the codespace is made: install, create the database and the admin.
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  // Wait for step 1 before opening the editor, so ADMIN-LOGIN.md exists.
+  "waitFor": "postCreateCommand",
+  // 2. Every time you open it: start the back end and the website.
+  "postAttachCommand": "bash .devcontainer/start.sh",
+
+  "forwardPorts": [5173, 3001],
+  "portsAttributes": {
+    "5173": { "label": "FushaGo website", "onAutoForward": "openBrowser" },
+    "3001": { "label": "FushaGo back end", "onAutoForward": "silent" }
+  },
+
+  // Show the admin email + password as soon as the editor opens.
+  "customizations": {
+    "codespaces": { "openFiles": ["ADMIN-LOGIN.md"] }
+  }
+}
