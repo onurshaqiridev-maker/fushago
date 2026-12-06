@@ -744,3 +744,7 @@ select:focus,
   font-size: 14px;
   font-weight: 600;
 }
+
+.alert-info {
+  border: 2px solid var(--floodlight-lime);
+}

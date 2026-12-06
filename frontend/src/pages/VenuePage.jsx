@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
 import { bookableDates, euro, formatDay, formatTime, todayLocal } from '../format.js';
 import { ErrorMessage, Loading } from '../components/Status.jsx';
 
@@ -12,6 +13,7 @@ export default function VenuePage() {
   const { venueId } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user } = useAuth(); // slots depend on who is signed in (rule 7)
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -29,7 +31,7 @@ export default function VenuePage() {
     return () => {
       cancelled = true;
     };
-  }, [venueId, date]);
+  }, [venueId, date, user?.id]);
 
   // Flow 1, step 4: tap a free slot → booking summary (sign-in is asked there if needed).
   function pick(pitch, slot) {
@@ -49,6 +51,13 @@ export default function VenuePage() {
         <>
           <h1>{data.venue.name}</h1>
           <p className="muted">{data.venue.address} · {data.venue.phone}</p>
+
+          {data.needsApproval && (
+            <p className="alert alert-info">
+              ℹ️ Because of recent no-shows or late cancellations, the venue must approve your bookings,
+              so you can book only until <strong>2 hours before</strong> the start. Slots starting sooner are grey.
+            </p>
+          )}
 
           <div className="day-picker">
             <button type="button" className="btn btn-secondary" disabled={dayIndex <= 0}

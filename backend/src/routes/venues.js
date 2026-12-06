@@ -7,6 +7,7 @@ const { HttpError, asyncHandler } = require('../lib/errors');
 const { todayLocal, addDays, isValidDateString } = require('../lib/time');
 const { bookableVenueWhere, MAX_DAYS_AHEAD } = require('../lib/rules');
 const { slotsForVenue } = require('../lib/slots');
+const { playerNeedsApproval } = require('../lib/strikes');
 const v = require('../lib/validate');
 
 const router = express.Router();
@@ -54,9 +55,13 @@ router.get(
       orderBy: { name: 'asc' },
     });
 
+    // Rule 7: a signed-in player who needs approval can't request slots less than 2 h ahead,
+    // so those don't count as free for them. (req.user is null for visitors.)
+    const needsApproval = await playerNeedsApproval(req.user);
+
     const result = [];
     for (const venue of venues) {
-      const pitches = await slotsForVenue(venue, date);
+      const pitches = await slotsForVenue(venue, date, new Date(), { needsApproval });
       const freeSlots = pitches.reduce((sum, p) => sum + p.slots.filter((s) => s.state === 'free').length, 0);
       result.push({
         id: venue.id,
@@ -67,7 +72,7 @@ router.get(
         freeSlots,
       });
     }
-    res.json({ date, venues: result });
+    res.json({ date, needsApproval, venues: result });
   }),
 );
 
@@ -85,8 +90,10 @@ router.get(
     });
     if (!venue) throw new HttpError(404, 'Venue not found.');
 
+    const needsApproval = await playerNeedsApproval(req.user);
     res.json({
       date,
+      needsApproval, // true → the page explains why some slots are grey
       venue: {
         id: venue.id,
         name: venue.name,
@@ -95,7 +102,7 @@ router.get(
         phone: venue.phone,
         description: venue.description,
       },
-      pitches: await slotsForVenue(venue, date),
+      pitches: await slotsForVenue(venue, date, new Date(), { needsApproval }),
     });
   }),
 );

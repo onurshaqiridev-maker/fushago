@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
 import { bookableDates, formatDay, todayLocal } from '../format.js';
 import { ErrorMessage, Loading } from '../components/Status.jsx';
 
 export default function FindPitch() {
   const [params, setParams] = useSearchParams();
+  const { user } = useAuth(); // free-slot counts depend on who is signed in (rule 7)
   const [cities, setCities] = useState(null);
   const [venues, setVenues] = useState(null);
   const [error, setError] = useState('');
@@ -35,7 +37,7 @@ export default function FindPitch() {
     return () => {
       cancelled = true;
     };
-  }, [city, date]);
+  }, [city, date, user?.id]);
 
   function choose(changes) {
     setParams({ city, date, ...changes });

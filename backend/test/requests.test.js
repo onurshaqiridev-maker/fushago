@@ -287,3 +287,46 @@ describe('requests must be made at least 2 hours before the start', () => {
     assert.equal(res.body.booking.answerBy, null);
   });
 });
+
+describe('slots less than 2 hours ahead are grey for players who need approval', () => {
+  const { localParts } = require('../src/lib/time');
+
+  // The state of the slot starting at `startsAt`, as seen by `agent`.
+  async function stateOf(agent, venue, startsAt) {
+    const res = await agent.get(`/api/venues/${venue.id}/slots`).query({ date: localParts(startsAt).date });
+    const slotInfo = res.body.pitches[0].slots.find((s) => s.startsAt === startsAt.toISOString());
+    return { state: slotInfo.state, needsApproval: res.body.needsApproval };
+  }
+
+  test('a slot in about 1 hour: grey for a player with strikes, free for everyone else', async () => {
+    const { venue } = await createVenue();
+    const soon = hourAfter(60);
+
+    assert.deepEqual(await stateOf(await signIn(await playerWithTwoStrikes()), venue, soon), { state: 'unavailable', needsApproval: true });
+    assert.deepEqual(await stateOf(await signIn(await createUser()), venue, soon), { state: 'free', needsApproval: false });
+    assert.deepEqual(await stateOf(request(app), venue, soon), { state: 'free', needsApproval: false }); // visitor
+  });
+
+  test('a slot 3 hours ahead stays free for a player with strikes', async () => {
+    const { venue } = await createVenue();
+    assert.equal((await stateOf(await signIn(await playerWithTwoStrikes()), venue, hourAfter(180))).state, 'free');
+  });
+
+  test('the "free slots" count on the venue list uses the same rule', async () => {
+    const { venue } = await createVenue({ city: `Count City ${Date.now()}` });
+    const date = localParts(hourAfter(60)).date;
+    const count = async (agent) =>
+      (await agent.get('/api/venues').query({ city: venue.city, date })).body.venues[0].freeSlots;
+
+    const normalAgent = await signIn(await createUser());
+    const normal = await count(normalAgent);
+    const withStrikes = await count(await signIn(await playerWithTwoStrikes()));
+
+    // Expected difference: the slots that are free for a normal player but start less than
+    // 2 hours from now (1 or 2 slots, depending on the time of day the test runs).
+    const slots = (await normalAgent.get(`/api/venues/${venue.id}/slots`).query({ date })).body.pitches[0].slots;
+    const greyForStrikes = slots.filter((s) => s.state === 'free' && new Date(s.startsAt) - Date.now() < 2 * HOUR_MS).length;
+    assert.ok(greyForStrikes >= 1);
+    assert.equal(normal - withStrikes, greyForStrikes);
+  });
+});

@@ -4,8 +4,9 @@ const express = require('express');
 const prisma = require('../db');
 const config = require('../config');
 const { HttpError, asyncHandler } = require('../lib/errors');
-const { HOUR_MS, DAY_MS, TIME_ZONE, localParts } = require('../lib/time');
+const { HOUR_MS, TIME_ZONE, localParts } = require('../lib/time');
 const { oneAtATime } = require('../lib/queue');
+const { playerNeedsApproval } = require('../lib/strikes');
 const { sendEmail } = require('../lib/mailer');
 const { bookingInclude, bookingView } = require('../lib/booking-view');
 const rules = require('../lib/rules');
@@ -72,10 +73,7 @@ router.post(
         }
 
         // Rule 7: 2 strike points in 60 days → the booking is a request (PENDING).
-        const strikes = await prisma.strike.findMany({
-          where: { playerId: player.id, createdAt: { gte: new Date(now.getTime() - rules.STRIKE_WINDOW_DAYS * DAY_MS) } },
-        });
-        const status = rules.needsApproval(strikes, now) ? 'PENDING' : 'CONFIRMED';
+        const status = (await playerNeedsApproval(player, now)) ? 'PENDING' : 'CONFIRMED';
         if (status === 'PENDING' && rules.requestTooLate(startsAt, now)) {
           throw new HttpError(
             422,

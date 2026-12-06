@@ -2,7 +2,7 @@
 // and whether each one is free (flow 1, steps 2–3).
 const prisma = require('../db');
 const { HOUR_MS, localToUtc, dayOfWeek, addDays } = require('./time');
-const { bookingWindowError, priceForHour } = require('./rules');
+const { bookingWindowError, priceForHour, requestTooLate } = require('./rules');
 
 // `venue` must include `pitches` and `openingHours`.
 // Returns the pitches, each with a list of slots:
@@ -11,8 +11,9 @@ const { bookingWindowError, priceForHour } = require('./rules');
 //   'free'        – can be booked
 //   'taken'       – someone already booked it
 //   'blocked'     – the owner closed it (maintenance, tournament)
-//   'unavailable' – too soon (less than 30 min) or too far ahead (more than 14 days)
-async function slotsForVenue(venue, dateStr, now = new Date()) {
+//   'unavailable' – too soon (less than 30 min) or too far ahead (more than 14 days);
+//                   for a player who needs approval (rule 7) also less than 2 hours ahead
+async function slotsForVenue(venue, dateStr, now = new Date(), { needsApproval = false } = {}) {
   const pitches = venue.pitches.filter((p) => p.isActive);
   const hours = venue.openingHours.find((h) => h.dayOfWeek === dayOfWeek(dateStr));
   if (!hours || pitches.length === 0) {
@@ -50,6 +51,7 @@ async function slotsForVenue(venue, dateStr, now = new Date()) {
       if (taken.has(`${pitch.id}:${startsAt.getTime()}`)) state = 'taken';
       else if (blocks.some((b) => b.pitchId === pitch.id && b.startsAt < endsAt && b.endsAt > startsAt)) state = 'blocked';
       else if (bookingWindowError(startsAt, now)) state = 'unavailable';
+      else if (needsApproval && requestTooLate(startsAt, now)) state = 'unavailable';
 
       slots.push({ startsAt, endsAt, hour, priceCents: priceForHour(pitch, hour), state });
     }
