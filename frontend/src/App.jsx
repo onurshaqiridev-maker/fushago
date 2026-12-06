@@ -1,34 +1,45 @@
-// The landing page: the only screen in this first version.
-// Text comes from docs/business.md and docs/brand-book.md.
-import PitchArt from './PitchArt.jsx';
+// All the pages (routes) of the website, and who may open them.
+import { Route, Routes } from 'react-router';
+import Layout from './components/Layout.jsx';
+import RequireRole from './components/RequireRole.jsx';
+import Landing from './pages/Landing.jsx';
+import FindPitch from './pages/FindPitch.jsx';
+import VenuePage from './pages/VenuePage.jsx';
+import SignIn from './pages/SignIn.jsx';
+import SignUp from './pages/SignUp.jsx';
+import VerifyEmail from './pages/VerifyEmail.jsx';
+import BookSummary from './pages/BookSummary.jsx';
+import BookingDone from './pages/BookingDone.jsx';
+import MyBookings from './pages/MyBookings.jsx';
+import ManageBookings from './pages/ManageBookings.jsx';
+import NotFound from './pages/NotFound.jsx';
+
+const STAFF_ROLES = ['OWNER', 'STAFF', 'ADMIN'];
 
 function App() {
   return (
-    <main className="landing">
-      <header className="logo">
-        <img src="/logo-icon.svg" alt="" width="56" height="56" />
-        <span className="wordmark">
-          Fusha<span className="go">Go</span>
-        </span>
-      </header>
+    <Routes>
+      <Route path="/" element={<Landing />} />
 
-      <section className="hero">
-        <div className="hero-text">
-          <p className="badge">Së shpejti · Coming soon</p>
-          <h1>Fusha jote, në një klik.</h1>
-          <p className="tagline-en">Your pitch, one tap away.</p>
-          <p className="pitch">
-            Book a 5-a-side football pitch near you in 30 seconds, with no phone
-            calls and no lost slots.
-          </p>
-        </div>
-        <PitchArt />
-      </section>
+      <Route element={<Layout />}>
+        {/* Public: visitors may browse (rules-and-flows.md, "Visitor") */}
+        <Route path="/find" element={<FindPitch />} />
+        <Route path="/venues/:venueId" element={<VenuePage />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
-      <footer className="footer">
-        Prishtinë · Prizren · Tetovë · Shkup
-      </footer>
-    </main>
+        {/* Players only */}
+        <Route path="/book" element={<RequireRole roles={['PLAYER']}><BookSummary /></RequireRole>} />
+        <Route path="/bookings/:bookingId" element={<RequireRole roles={['PLAYER']}><BookingDone /></RequireRole>} />
+        <Route path="/my-bookings" element={<RequireRole roles={['PLAYER']}><MyBookings /></RequireRole>} />
+
+        {/* Owners, staff and admins */}
+        <Route path="/manage/bookings" element={<RequireRole roles={STAFF_ROLES}><ManageBookings /></RequireRole>} />
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
   );
 }
 
