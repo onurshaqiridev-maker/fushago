@@ -59,7 +59,7 @@ All addresses start with `/api` (except `/health`). The front end talks to the b
 | POST | `/api/auth/verify-email` | Confirm the email. Body: `token`. |
 | GET | `/api/cities` | Cities that have visible venues. |
 | GET | `/api/venues?city=…&date=YYYY-MM-DD` | Visible venues in a city, with the number of free slots that day. |
-| GET | `/api/venues/:venueId/slots?date=YYYY-MM-DD` | The venue, its pitches, and each slot's time, price and state (`free`, `taken`, `blocked`, `closed`). Never shows who booked. |
+| GET | `/api/venues/:venueId/slots?date=YYYY-MM-DD` | The venue, its pitches, and each slot's time, price and state (`free`, `taken`, `blocked`, `unavailable` = too soon or too far ahead). Never shows who booked. |
 
 These browse endpoints are public on purpose: the **Visitor** role in `rules-and-flows.md` may "browse venues and pitches, see free slots and prices".
 
@@ -90,12 +90,13 @@ These browse endpoints are public on purpose: the **Visitor** role in `rules-and
 | Code | When |
 |---|---|
 | 200 / 201 | OK / created. |
-| 400 | The input is wrong or missing (e.g. bad email, slot not on the hour). |
+| 400 | The input is wrong or missing (e.g. bad email, missing pitch, invalid date). |
 | 401 | Not signed in, or the session expired. |
 | 403 | Signed in, but this role may not do this (e.g. an owner trying to book), or the email is not confirmed yet. |
 | 404 | Not found — also used for someone else's booking, so we don't reveal that it exists. |
-| 409 | Conflict: "Just taken, pick another time", or an account with this email already exists. |
-| 422 | A business rule says no (too late, more than 14 days ahead, already 2 future bookings, venue not taking bookings). |
+| 409 | Conflict: "Just taken, pick another time", the slot is blocked by the venue, or an account with this email already exists. |
+| 415 | A request that changes data was not sent as JSON (protection against other websites' forms). |
+| 422 | A business rule says no (not on the hour, venue closed then, too late, more than 14 days ahead, already 2 future bookings, venue not taking bookings). |
 | 429 | Too many sign-in / sign-up attempts; try again later. |
 
 Every error answer has the same shape: `{ "error": "A clear message for the user" }`.
@@ -111,7 +112,7 @@ All of these are checked **on the server**. The front end checks some too, but o
 | **1.** Slots are 1 hour, on the hour, inside opening hours | `startsAt` must be exactly on the hour (venue's local time, Europe/Belgrade) and inside that weekday's `OpeningHours`. `endsAt` = `startsAt` + 1 hour. |
 | **2.** One booking per pitch per slot | A database **unique key** on "pitch + start time" for active bookings. If two people confirm at the same moment, the database accepts only the first; the second gets **409 "Just taken, pick another time."** |
 | **3.** Book up to 14 days ahead, at least 30 min before | Start must be more than 30 minutes from now and no more than 14 days from now. |
-| **4.** At most 2 future bookings per player | Counts the player's `PENDING` + `CONFIRMED` bookings that have not started. A 3rd one → 422. Checked inside a database transaction so two quick clicks can't both slip through. |
+| **4.** At most 2 future bookings per player | Counts the player's `PENDING` + `CONFIRMED` bookings that have not started. A 3rd one → 422. The server saves bookings **one at a time** (`backend/src/lib/queue.js`), so two quick clicks can't both slip through. |
 | **7.** 2 strike points in 60 days → requests | Adds up the player's strike points from the last 60 days. 2 or more → the booking is saved as **PENDING**. A pending booking still holds the slot. |
 | **8.** Pay at the venue | No payment step. The summary says "Pay at the venue". |
 | **9.** Price changes don't touch existing bookings | The price (normal or peak, by hour) is copied into `Booking.priceCents` when booking. |
@@ -149,9 +150,11 @@ Money is always in **euro cents** (whole numbers).
 |---|---|
 | New model **Session** (`id`, `tokenHash` unique, `userId`, `expiresAt`, `createdAt`) | Keeps who is signed in. The cookie holds a long random token; the database keeps only its SHA-256 hash, so a leaked database can't be used to sign in. Deleting the row = signed out. |
 | **User** gets `emailVerifyTokenHash` and `emailVerifyExpiresAt` | For the confirm-email link (rule 11). Only the hash is stored. |
-| **Booking** gets `activeSlot` (text, **unique**, can be empty) | Holds `"pitchId:startTime"` while a booking is `PENDING` or `CONFIRMED`. The database refuses a second active booking with the same value (rule 2). When a booking is cancelled later (Flow 2) it is set back to empty, so the slot is free again. |
+| **Booking** gets `activeSlot` (text, **unique**, can be empty) | Holds `"pitchId:startTime"` from the moment a slot is booked. The database refuses a second booking with the same value (rule 2). When a booking is cancelled (Flow 2) it must be set back to empty, so the slot is free again. |
 
 All other models (`Venue`, `Pitch`, `OpeningHours`, `SlotBlock`, `Strike` …) already exist and are only read in this flow.
+
+Migration: `backend/prisma/migrations/20261206123529_auth_and_booking_slot/`.
 
 ---
 

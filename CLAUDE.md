@@ -2,33 +2,53 @@
 
 **Read everything in `docs/` before you change anything.** The business rules in `docs/rules-and-flows.md` decide how features work; if a rule is unclear, ask instead of guessing. Respect its "What version 1 will NOT do" list (no online payments, no SMS, no native app).
 
+Built so far: sign-up / sign-in / sign-out with roles, and **Flow 1** (player books a pitch) — see `docs/flow-1.md`.
+
 ## Stack
-- **Front end:** React 19 + Vite 6 (JavaScript), in `frontend/`
+- **Front end:** React 19 + Vite 6 + React Router (JavaScript), in `frontend/`
 - **Back end:** Node.js 22 + Express 4 (JavaScript), in `backend/`
 - **Database:** SQLite (one file: `backend/prisma/dev.db`, kept out of git) through Prisma 6
+- **Auth:** bcryptjs password hashes + httpOnly session cookie (token hashed in the `Session` table)
+- **Tests:** Node's built-in test runner + supertest, on a separate `backend/prisma/test.db`
 
 ## Folder layout
 ```
 fushago/
 ├── CLAUDE.md               ← this file
-├── docs/                   ← business, brand, rules, stack, data model (read first)
+├── docs/                   ← business, brand, rules, stack, data model, flow-1 (read first)
 │   └── brand/              ← logo files
 ├── frontend/               ← React app (the website)
 │   ├── public/             ← logo-icon.svg and other static files
-│   └── src/                ← App.jsx (landing page), PitchArt.jsx (pitch drawing), index.css (brand colours/fonts)
-└── backend/                ← Express server
+│   ├── vite.config.js      ← sends /api/... to the back end (port 3001)
+│   └── src/
+│       ├── App.jsx         ← all routes and who may open them
+│       ├── api.js          ← one helper for every back-end call
+│       ├── auth.jsx        ← who is signed in (useAuth)
+│       ├── format.js       ← money / date / time (Europe/Belgrade)
+│       ├── index.css       ← brand colours, fonts, all styles
+│       ├── components/     ← Layout (header), RequireRole (protected pages), Status (loading/errors)
+│       └── pages/          ← one file per screen
+└── backend/
+    ├── .env.example        ← copy to .env (never commit .env)
     ├── prisma/
     │   ├── schema.prisma   ← the data models (source of truth)
-    │   └── migrations/     ← database changes, in order
-    └── src/
-        ├── server.js       ← starts the server, /health
-        └── db.js           ← shared Prisma connection
+    │   ├── migrations/     ← database changes, in order
+    │   └── seed.js         ← development test data (npm run seed)
+    ├── src/
+    │   ├── server.js       ← starts the server
+    │   ├── app.js          ← routes, security settings, error handler
+    │   ├── config.js       ← settings from environment variables
+    │   ├── db.js           ← shared Prisma connection
+    │   ├── middleware/auth.js ← sessions, requireAuth, requireRole
+    │   ├── routes/         ← auth, venues (public), bookings (player), manage (owner/staff/admin)
+    │   └── lib/            ← rules.js (business rules), slots, time, validate, mailer, queue, errors
+    └── test/               ← automated tests (npm test)
 ```
 
 ## Commands
 First time (once):
 ```bash
-cd backend && npm install && cp .env.example .env && npx prisma migrate dev
+cd backend && npm install && cp .env.example .env && npx prisma migrate dev && npm run seed
 cd ../frontend && npm install
 ```
 Every day (two terminals):
@@ -36,10 +56,21 @@ Every day (two terminals):
 cd backend && npm run dev     # http://localhost:3001/health
 cd frontend && npm run dev    # http://localhost:5173
 ```
+Tests: `cd backend && npm test` · Lint: `cd frontend && npm run lint`
 After changing `backend/prisma/schema.prisma`: `cd backend && npx prisma migrate dev --name what-changed`
 
 ## Rules
 - Use only the brand colours and fonts from `docs/brand-book.md` (Poppins + Inter; #12A150, #0B1F17, #C8F31D, #F4F7F2).
 - Money is stored in euro cents as whole numbers.
-- Never commit `.env` or `*.db` files.
+- Never commit `.env` or `*.db` files. Secrets go in `.env` only.
 - The owner is a beginner: keep code simple, add short comments, explain changes in plain words.
+
+## Security rules (keep them when adding features)
+- **Every API route is protected by default.** In `backend/src/app.js`, public routes are listed above `app.use('/api', requireAuth)`; anything added below it needs sign-in. Give each protected route a `requireRole(...)`.
+- **Check ownership inside the database query** (e.g. `where: { id, playerId: req.user.id }`), not only in the front end. Someone else's data → 404.
+- **Enforce business rules in the back end** (`backend/src/lib/rules.js`); front-end checks are only for quick feedback.
+- **Sign-up always creates a PLAYER.** Never read a role from the request body.
+- Never send `passwordHash` or token hashes to the front end (use `publicUser()`).
+- Requests that change data must be JSON (protects against other websites' forms).
+- Times: venues use Europe/Belgrade; the database stores UTC. Use `backend/src/lib/time.js`.
+- Emails are printed in the back-end terminal in development (`backend/src/lib/mailer.js`).

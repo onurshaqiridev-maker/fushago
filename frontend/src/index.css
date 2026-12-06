@@ -208,3 +208,494 @@ h1 {
     left: -24px;
   }
 }
+
+/* ---------- Landing page: sign-in link and call-to-action ---------- */
+.landing-signin {
+  margin-left: auto;
+  color: var(--chalk);
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid rgba(244, 247, 242, 0.4);
+  padding: 8px 16px;
+  border-radius: 999px;
+}
+
+.cta {
+  margin-top: 32px;
+  font-size: 18px;
+  padding: 14px 28px;
+}
+
+/* =====================================================================
+   App screens (find a pitch, booking, sign-in …)
+   Light "Chalk" background with "Night Turf" text, brand fonts only.
+   ===================================================================== */
+.app-shell {
+  min-height: 100vh;
+  background: var(--chalk);
+  color: var(--night-turf);
+}
+
+.app-shell h1,
+.app-shell h2,
+.app-shell h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.app-shell h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+
+.app-shell h2 {
+  font-size: 20px;
+  margin: 8px 0 4px;
+}
+
+.app-shell h3 {
+  font-size: 17px;
+}
+
+.app-shell a {
+  color: var(--pitch-green);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  background: var(--night-turf);
+  color: #ffffff;
+}
+
+.topbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.app-shell .topbar a {
+  color: #ffffff;
+}
+
+.wordmark-small {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.wordmark-small .go {
+  color: var(--floodlight-lime);
+}
+
+.topbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 15px;
+}
+
+.topbar-nav a {
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.topbar-nav a.active {
+  opacity: 1;
+  color: var(--floodlight-lime) !important;
+  font-weight: 600;
+}
+
+.topbar-user {
+  opacity: 0.7;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "Confirm your email" banner */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  background: var(--floodlight-lime);
+  color: var(--night-turf);
+  font-size: 14px;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+/* Cards and lists */
+.card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(11, 31, 23, 0.12);
+}
+
+.form-card {
+  max-width: 460px;
+  margin: 0 auto 16px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+}
+
+.venue-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit !important;
+}
+
+.venue-card:hover {
+  box-shadow: 0 0 0 2px var(--pitch-green);
+}
+
+.muted {
+  color: rgba(11, 31, 23, 0.65);
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.empty {
+  color: rgba(11, 31, 23, 0.65);
+  padding: 8px 0;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.free-badge,
+.full-badge {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.free-badge {
+  background: var(--floodlight-lime);
+  color: var(--night-turf);
+}
+
+.full-badge {
+  background: rgba(11, 31, 23, 0.08);
+}
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font: 600 16px var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.app-shell .btn-primary,
+.btn-primary,
+.app-shell .btn-whatsapp {
+  background: var(--pitch-green);
+  color: #ffffff;
+}
+
+.btn-lime {
+  background: var(--floodlight-lime);
+  color: var(--night-turf);
+}
+
+.app-shell .btn-secondary {
+  background: rgba(11, 31, 23, 0.08);
+  color: var(--night-turf);
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Forms */
+form label,
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+input,
+select {
+  font: 400 16px var(--font-body); /* 16px stops phones from zooming in */
+  padding: 11px 12px;
+  border: 1px solid rgba(11, 31, 23, 0.25);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--night-turf);
+}
+
+input:focus,
+select:focus,
+.btn:focus-visible,
+.slot:focus-visible {
+  outline: 3px solid var(--floodlight-lime);
+  outline-offset: 1px;
+}
+
+.has-error input {
+  border-color: var(--night-turf);
+  border-width: 2px;
+}
+
+.field-error {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.field-error::before {
+  content: '⚠️ ';
+}
+
+.field-hint {
+  font-weight: 400;
+  font-size: 13px;
+  color: rgba(11, 31, 23, 0.65);
+}
+
+.form-footer {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.filters label {
+  margin-bottom: 0;
+}
+
+/* Messages */
+.alert {
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  font-size: 15px;
+  background: #ffffff;
+  color: var(--night-turf);
+}
+
+.alert-error {
+  border: 2px solid var(--night-turf);
+}
+
+.alert-success {
+  border: 2px solid var(--pitch-green);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  color: rgba(11, 31, 23, 0.65);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 3px solid rgba(18, 161, 80, 0.25);
+  border-top-color: var(--pitch-green);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Day picker and slots */
+.day-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.day-picker .btn {
+  padding: 8px 16px;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  font: 400 14px var(--font-body);
+  border: none;
+}
+
+.slot strong {
+  font-family: var(--font-heading);
+  font-size: 16px;
+}
+
+.slot-free {
+  background: var(--pitch-green);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.slot-free:hover {
+  box-shadow: 0 0 0 3px var(--floodlight-lime);
+}
+
+/* Taken / closed slots are grey (flow 1, step 3) */
+.slot-off {
+  background: rgba(11, 31, 23, 0.08);
+  color: rgba(11, 31, 23, 0.5);
+}
+
+/* Booking summary */
+.summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 16px;
+  margin: 16px 0;
+}
+
+.summary dt {
+  font-weight: 600;
+  color: rgba(11, 31, 23, 0.65);
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.price {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.notes {
+  list-style: none;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--chalk);
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+
+/* Booking status badges */
+.status {
+  flex-shrink: 0;
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(11, 31, 23, 0.08);
+  color: var(--night-turf);
+}
+
+.status-confirmed {
+  background: var(--pitch-green);
+  color: #ffffff;
+}
+
+.status-pending {
+  background: var(--floodlight-lime);
+}
+
+/* Owner timeline */
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin-top: 12px;
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(11, 31, 23, 0.08);
+}
+
+.timeline-time {
+  font-family: var(--font-heading);
+  font-size: 18px;
+}
+
+@media (max-width: 420px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Small phones: hide the user's name in the header to keep the menu on one line */
+@media (max-width: 480px) {
+  .topbar-user {
+    display: none;
+  }
+}

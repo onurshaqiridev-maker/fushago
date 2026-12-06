@@ -21,17 +21,66 @@ FushaGo is a mobile-first web app for players and pitch owners in Kosovo and Nor
 | [docs/rules-and-flows.md](docs/rules-and-flows.md) | Part 6: roles, main flows, business rules, what v1 will NOT do |
 | [docs/stack.md](docs/stack.md) | Technologies and why |
 | [docs/data-model.md](docs/data-model.md) | What the product stores, with a diagram |
+| [docs/flow-1.md](docs/flow-1.md) | Flow 1 (player books a pitch): steps, screens, API, rules, roles |
+
+## What works now
+- **Sign up, sign in, sign out**, with email confirmation and four roles (player, owner, staff, admin).
+- **Flow 1 — player books a pitch:** choose a city and date → venue → free 1-hour slot → summary → confirm → share in WhatsApp. The owner and staff see the booking. Details: [docs/flow-1.md](docs/flow-1.md).
 
 ## Run it
 Needs Node.js 22+.
 
+**First time only:**
 ```bash
-cd backend && npm install && cp .env.example .env && npx prisma migrate dev && npm run dev
+cd backend && npm install && cp .env.example .env && npx prisma migrate dev && npm run seed
 ```
-Back end: http://localhost:3001/health
+```bash
+cd frontend && npm install
+```
 
-In a second terminal:
+**Every day**, in two terminals:
 ```bash
-cd frontend && npm install && npm run dev
+cd backend && npm run dev
 ```
-Front end (landing page): http://localhost:5173
+```bash
+cd frontend && npm run dev
+```
+- Website: http://localhost:5173
+- Back end health check: http://localhost:3001/health
+
+**Emails** (confirm-email links, booking confirmations) are not really sent in development: they are **printed in the back-end terminal**. Copy the link from there into the browser.
+
+## Test accounts (local development only)
+Created by `npm run seed` (in `backend/`). It **deletes all data** and starts fresh. Password for every account: **`Password123!`**
+
+| Email | Role | Useful for |
+|---|---|---|
+| `player@fushago.test` | Player | Booking a pitch |
+| `player2@fushago.test` | Player | Already has bookings tomorrow (see "Taken" slots, test someone else's data) |
+| `strikes@fushago.test` | Player | Has 2 strikes → new bookings become **requests** (pending) |
+| `unverified@fushago.test` | Player | Email not confirmed → can't book |
+| `owner@fushago.test` | Owner | Owns *Arena Sport Prishtina* and *Fusha Dardania* |
+| `owner2@fushago.test` | Owner | Owns *Tetova Futsal* and two hidden venues (waiting for approval / subscription ended) |
+| `staff@fushago.test` | Staff | Works at *Arena Sport Prishtina* |
+| `admin@fushago.test` | Admin | Sees bookings of every venue |
+
+## Tests
+```bash
+cd backend && npm test
+```
+47 automated tests run on a separate database (`backend/prisma/test.db`). They check sign-in, roles, other people's data, and every business rule of Flow 1. Two of them are the most important:
+- **Two players book the same slot at the same moment → only one gets it** (rule 2).
+- **Requests without sign-in are rejected** with 401.
+
+Check the front-end code style with:
+```bash
+cd frontend && npm run lint
+```
+
+## Security in short
+- Passwords are stored only as **bcrypt hashes**.
+- Sign-in uses an **httpOnly cookie** with a random token; the database keeps only a hash of it, and sign-out deletes it.
+- Every API address needs sign-in **unless it is on the public list** (health, sign-up, sign-in, confirm email, browsing venues).
+- Each address also checks the **role**, and queries only load **your own** data.
+- Sign-up always creates a **player** — nobody can make themselves an admin.
+- Settings and secrets live in `backend/.env`, which is never committed.

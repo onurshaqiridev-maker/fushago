@@ -4,4 +4,11 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    // Calls to /api/... go to the back end. The browser sees one address,
+    // so the sign-in cookie works without extra settings.
+    proxy: {
+      '/api': 'http://localhost:3001',
+    },
+  },
 })
