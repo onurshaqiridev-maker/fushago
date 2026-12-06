@@ -47,7 +47,7 @@ export default function ManageBookings() {
           <h2>Requests waiting ({requests.length})</h2>
           <p className="muted">
             {user.role === 'OWNER'
-              ? 'These players had no-shows or late cancellations, so you decide. The slot is held until you answer.'
+              ? 'These players had no-shows or late cancellations, so you decide. The slot is held until you answer; requests not answered by the start time are declined automatically.'
               : 'Only the venue owner can approve or decline these.'}
           </p>
           <ul className="timeline">

@@ -5,10 +5,9 @@
 //   docs/rules-and-flows.md; staff and admins can see requests but not answer them).
 const express = require('express');
 const prisma = require('../db');
-const config = require('../config');
 const { HttpError, asyncHandler } = require('../lib/errors');
-const { TIME_ZONE, todayLocal, addDays, localToUtc, isValidDateString } = require('../lib/time');
-const { sendEmail } = require('../lib/mailer');
+const { todayLocal, addDays, localToUtc, isValidDateString } = require('../lib/time');
+const { emailRequestAnswer } = require('../lib/request-emails');
 const { requireRole } = require('../middleware/auth');
 const v = require('../lib/validate');
 
@@ -130,7 +129,7 @@ router.post(
 
     const booking = await answerRequest(id, { status: 'CONFIRMED' });
 
-    await emailPlayer(request, 'approved', `Good news! ${request.pitch.venue.name} approved your booking. See you on the pitch! ⚽`);
+    await emailRequestAnswer(request, 'approved', `Good news! ${request.pitch.venue.name} approved your booking. See you on the pitch! ⚽`);
     res.json({ booking: manageView(booking, booking.pitch, booking.pitch.venue) });
   }),
 );
@@ -156,7 +155,7 @@ router.post(
       cancelReason: reason,
     });
 
-    await emailPlayer(
+    await emailRequestAnswer(
       request,
       'declined',
       `${request.pitch.venue.name} could not accept your booking request.` +
@@ -166,21 +165,5 @@ router.post(
     res.json({ booking: manageView(booking, booking.pitch, booking.pitch.venue) });
   }),
 );
-
-// Tells the player the owner's answer.
-async function emailPlayer(booking, answer, message) {
-  if (!booking.player) return; // walk-in bookings have no player account
-  const when = booking.startsAt.toLocaleString('en-GB', {
-    timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-  });
-  await sendEmail({
-    to: booking.player.email,
-    subject: `FushaGo: booking request ${answer} (${when})`,
-    text:
-      `Hi ${booking.player.name},\n\n${message}\n\n` +
-      `Venue: ${booking.pitch.venue.name}, ${booking.pitch.venue.address}\nPitch: ${booking.pitch.name}\nWhen:  ${when}\n\n` +
-      `See your booking: ${config.frontendUrl}/bookings/${booking.id}`,
-  });
-}
 
 module.exports = router;

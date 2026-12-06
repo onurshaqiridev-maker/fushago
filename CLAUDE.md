@@ -35,13 +35,14 @@ fushago/
     │   ├── migrations/     ← database changes, in order
     │   └── seed.js         ← development test data (npm run seed)
     ├── src/
-    │   ├── server.js       ← starts the server
+    │   ├── server.js       ← starts the server and the every-minute request check
     │   ├── app.js          ← routes, security settings, error handler
     │   ├── config.js       ← settings from environment variables
     │   ├── db.js           ← shared Prisma connection
     │   ├── middleware/auth.js ← sessions, requireAuth, requireRole
     │   ├── routes/         ← auth, venues (public), bookings (player), manage (owner/staff/admin; approve/decline = owner)
-    │   └── lib/            ← rules.js (business rules), slots, time, validate, mailer, queue, errors
+    │   └── lib/            ← rules.js (business rules), slots, time, validate, mailer, queue, errors,
+    │                         expire-requests (every minute: auto-decline unanswered requests)
     └── test/               ← automated tests (npm test)
 ```
 

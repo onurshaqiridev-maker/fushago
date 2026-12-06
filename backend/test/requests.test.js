@@ -193,3 +193,50 @@ describe('the owner is emailed when a new request arrives', () => {
     assert.equal(outbox.some((m) => m.to === owner.email), false);
   });
 });
+
+describe('requests nobody answered are declined at the start time', () => {
+  const { declineExpiredRequests, REASON } = require('../src/lib/expire-requests');
+
+  test('one minute before the start → still waiting; at the start → declined', async () => {
+    const { player, booking, startsAt } = await setup();
+
+    await declineExpiredRequests(new Date(startsAt.getTime() - 60 * 1000));
+    assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, 'PENDING');
+
+    await declineExpiredRequests(startsAt);
+    const saved = await prisma.booking.findUnique({ where: { id: booking.id } });
+    assert.equal(saved.status, 'CANCELLED');
+    assert.equal(saved.activeSlot, null); // slot released
+    assert.equal(saved.cancelReason, REASON);
+    assert.equal(saved.cancelledById, null); // nobody: the system did it
+    assert.equal(await prisma.strike.count({ where: { playerId: player.id } }), 0); // no strike
+
+    const email = outbox.findLast((m) => m.to === player.email);
+    assert.ok(email.subject.includes('declined') && email.text.includes('did not answer'));
+  });
+
+  test('running the check twice declines and emails only once', async () => {
+    const { player, booking, startsAt } = await setup();
+    await declineExpiredRequests(startsAt);
+    const emailsBefore = outbox.filter((m) => m.to === player.email).length;
+    await declineExpiredRequests(startsAt);
+    assert.equal(outbox.filter((m) => m.to === player.email).length, emailsBefore);
+    assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, 'CANCELLED');
+  });
+
+  test('answered requests and normal bookings are never touched', async () => {
+    const { owner, booking, startsAt } = await setup();
+    assert.equal((await approve(await signIn(owner), booking.id)).status, 200);
+
+    await declineExpiredRequests(new Date(startsAt.getTime() + HOUR_MS));
+    assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, 'CONFIRMED');
+  });
+
+  test('the player sees the reason on their booking', async () => {
+    const { player, booking, startsAt } = await setup();
+    await declineExpiredRequests(startsAt);
+    const res = await (await signIn(player)).get(`/api/bookings/${booking.id}`);
+    assert.equal(res.body.booking.status, 'CANCELLED');
+    assert.equal(res.body.booking.cancelReason, REASON);
+  });
+});

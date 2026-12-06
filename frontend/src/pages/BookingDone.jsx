@@ -44,6 +44,7 @@ export default function BookingDone() {
           <p>
             Because of earlier no-shows or late cancellations, the venue must approve this booking.
             We'll email you when they answer. The slot is held for you meanwhile.
+            If the venue hasn't answered by the start time, the request is cancelled automatically (no strike).
           </p>
         </>
       )}
@@ -57,7 +58,7 @@ export default function BookingDone() {
         <>
           <h1>Not booked</h1>
           <ErrorMessage>
-            This booking was cancelled by the venue{booking.cancelReason ? `: ${booking.cancelReason}` : '.'}
+            This booking was cancelled{booking.cancelReason ? `: ${booking.cancelReason}` : ' by the venue.'}
           </ErrorMessage>
         </>
       )}
