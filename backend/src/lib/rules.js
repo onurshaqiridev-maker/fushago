@@ -1,0 +1,101 @@
+// FushaGo business rules from docs/rules-and-flows.md, as small functions.
+// Each one takes `now` as an argument so tests can use a fixed clock.
+const { HOUR_MS, DAY_MS, localParts } = require('./time');
+
+const MIN_MINUTES_BEFORE_START = 30; // rule 3
+const MAX_DAYS_AHEAD = 14; // rule 3
+const MAX_FUTURE_BOOKINGS = 2; // rule 4
+const FREE_CANCEL_HOURS = 6; // rule 5 (shown in the summary)
+const STRIKE_LIMIT = 2; // rule 7
+const STRIKE_WINDOW_DAYS = 60; // rule 7
+const DEFAULT_PLAYERS = 10; // rule 12
+
+// Statuses that hold a slot and count as a "future booking".
+const ACTIVE_STATUSES = ['PENDING', 'CONFIRMED'];
+
+// Rule 13: a venue takes bookings only when approved and its subscription
+// (or free trial) is active. Use this inside Prisma `where` queries.
+function bookableVenueWhere(now = new Date()) {
+  return {
+    status: 'APPROVED',
+    OR: [
+      { subscriptionStatus: 'ACTIVE' },
+      { subscriptionStatus: 'TRIAL', OR: [{ trialEndsAt: null }, { trialEndsAt: { gt: now } }] },
+    ],
+  };
+}
+
+// Rule 3: at least 30 minutes before the start, at most 14 days ahead.
+// Returns an error message, or null if the time is fine.
+function bookingWindowError(startsAt, now = new Date()) {
+  const msUntilStart = startsAt.getTime() - now.getTime();
+  if (msUntilStart < MIN_MINUTES_BEFORE_START * 60 * 1000) {
+    return 'Too late to book this slot. You can book until 30 minutes before the start.';
+  }
+  if (msUntilStart > MAX_DAYS_AHEAD * DAY_MS) {
+    return 'You can book up to 14 days ahead.';
+  }
+  return null;
+}
+
+// Rule 1: slots start on the hour and lie inside that day's opening hours.
+// `openingHours` is the list of the venue's OpeningHours rows.
+// Returns an error message, or null if the slot is fine.
+function slotTimeError(startsAt, openingHours) {
+  const local = localParts(startsAt);
+  if (local.minute !== 0 || local.second !== 0 || startsAt.getUTCMilliseconds() !== 0) {
+    return 'Slots start on the hour (for example 18:00 or 19:00).';
+  }
+  const today = openingHours.find((h) => h.dayOfWeek === local.dayOfWeek);
+  if (!today || local.hour < today.openHour || local.hour >= today.closeHour) {
+    return 'The venue is closed at that time.';
+  }
+  return null;
+}
+
+// Rule 9: the price depends on the hour (normal or evening "peak" price).
+function priceForHour(pitch, hour) {
+  const hasPeak = pitch.peakPriceCents != null && pitch.peakFromHour != null;
+  return hasPeak && hour >= pitch.peakFromHour ? pitch.peakPriceCents : pitch.priceCents;
+}
+
+// Rule 7: 2 or more strike points within the last 60 days → booking becomes a request.
+function needsApproval(strikes, now = new Date()) {
+  const since = now.getTime() - STRIKE_WINDOW_DAYS * DAY_MS;
+  const points = strikes
+    .filter((s) => s.createdAt.getTime() >= since)
+    .reduce((sum, s) => sum + s.points, 0);
+  return points >= STRIKE_LIMIT;
+}
+
+// Rule 5: free cancellation until 6 hours before the start.
+function cancellationDeadline(startsAt) {
+  return new Date(startsAt.getTime() - FREE_CANCEL_HOURS * HOUR_MS);
+}
+
+// Rule 2: the value saved in Booking.activeSlot. It is unique in the database,
+// so two active bookings for the same pitch and hour are impossible.
+function activeSlotKey(pitchId, startsAt) {
+  return `${pitchId}:${startsAt.toISOString()}`;
+}
+
+// Rule 12: per-person price for the WhatsApp message (information only).
+function perPersonCents(priceCents, playersPerSide) {
+  const players = playersPerSide ? playersPerSide * 2 : DEFAULT_PLAYERS;
+  return Math.round(priceCents / players);
+}
+
+module.exports = {
+  MAX_DAYS_AHEAD,
+  MAX_FUTURE_BOOKINGS,
+  STRIKE_WINDOW_DAYS,
+  ACTIVE_STATUSES,
+  bookableVenueWhere,
+  bookingWindowError,
+  slotTimeError,
+  priceForHour,
+  needsApproval,
+  cancellationDeadline,
+  activeSlotKey,
+  perPersonCents,
+};

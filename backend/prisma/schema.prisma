@@ -63,11 +63,31 @@ model User {
   emailVerifiedAt DateTime? // must be set before the first booking (rule 11)
   createdAt       DateTime  @default(now())
 
+  // Confirm-email link. We keep only a hash of the token, never the token itself.
+  emailVerifyTokenHash String?   @unique
+  emailVerifyExpiresAt DateTime?
+
   ownedVenues     Venue[]      @relation("VenueOwner")
   staffAt         VenueStaff[]
   bookings        Booking[]    @relation("BookingPlayer")
   createdBookings Booking[]    @relation("BookingCreatedBy")
   strikes         Strike[]
+  sessions        Session[]
+}
+
+// A signed-in browser. The cookie holds a random token; here we keep only its
+// SHA-256 hash, so someone who reads the database still can't sign in.
+// Deleting the row signs the user out.
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // A sports centre with one or more pitches.
@@ -132,7 +152,7 @@ model Pitch {
   blocks    SlotBlock[]
 }
 
-// One reserved hour on one pitch. Only one active booking per pitch per hour (rule 2).
+// One reserved hour on one pitch. Only one active booking per pitch per hour (rule 2, see activeSlot).
 model Booking {
   id            Int           @id @default(autoincrement())
   pitchId       Int
@@ -148,6 +168,11 @@ model Booking {
   cancelReason  String?       // required when the owner cancels (flow 2, step 5)
   recurringId   Int?          // set if created from a weekly booking
   createdAt     DateTime      @default(now())
+
+  // "pitchId:startTime" while the booking is PENDING or CONFIRMED, empty otherwise.
+  // It is unique, so the database itself refuses a second active booking
+  // for the same pitch and hour, even if two people click at once (rule 2).
+  activeSlot    String?       @unique
 
   pitch     Pitch             @relation(fields: [pitchId], references: [id])
   player    User?             @relation("BookingPlayer", fields: [playerId], references: [id])
