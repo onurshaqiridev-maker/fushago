@@ -57,6 +57,8 @@ This file is the source of truth for building version 1. If the code and this fi
 5. **Free cancellation until 6 hours before** the start. Later cancellation = **½ strike**.
 6. **A no-show = 1 strike.** Only the owner or staff can mark a no-show, and only within 24 hours after the slot.
 7. **2 strikes within 60 days** → the player loses instant booking. Their new bookings become **requests** the owner must approve. Strikes older than 60 days disappear automatically.
+   - A request must be made **at least 2 hours before** the start.
+   - The owner must answer **by 1 hour before** the start. If nobody answers by then, the request is **declined automatically**: the slot becomes free again and the player gets an email and **no strike**.
 8. **Payment happens at the venue** (cash or card) in v1. The price shown in FushaGo is the price paid at the venue; there are no hidden fees for players.
 9. **The owner sets prices.** A price change only affects **new** bookings, never existing ones.
 10. **Owners can block slots** (maintenance, tournaments). They cannot block a slot that already has a booking. They must cancel that booking first, with a reason.

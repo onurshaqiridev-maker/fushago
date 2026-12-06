@@ -739,3 +739,8 @@ select:focus,
   width: 100%;
   margin: 0;
 }
+
+.answer-by {
+  font-size: 14px;
+  font-weight: 600;
+}

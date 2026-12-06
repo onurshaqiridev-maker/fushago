@@ -8,6 +8,8 @@ const MAX_FUTURE_BOOKINGS = 2; // rule 4
 const FREE_CANCEL_HOURS = 6; // rule 5 (shown in the summary)
 const STRIKE_LIMIT = 2; // rule 7
 const STRIKE_WINDOW_DAYS = 60; // rule 7
+const REQUEST_MIN_HOURS_BEFORE = 2; // rule 7: requests must be made at least 2 h before the start
+const REQUEST_ANSWER_HOURS_BEFORE = 1; // rule 7: the owner must answer by 1 h before, or it is declined
 const DEFAULT_PLAYERS = 10; // rule 12
 
 // Statuses that hold a slot and count as a "future booking".
@@ -73,6 +75,19 @@ function cancellationDeadline(startsAt) {
   return new Date(startsAt.getTime() - FREE_CANCEL_HOURS * HOUR_MS);
 }
 
+// Rule 7: the owner must answer a request by this moment (1 hour before the start).
+// After it, the request is declined automatically (see lib/expire-requests.js).
+// This gives the player time to find another pitch, and the slot can still be booked by others.
+function requestAnswerDeadline(startsAt) {
+  return new Date(startsAt.getTime() - REQUEST_ANSWER_HOURS_BEFORE * HOUR_MS);
+}
+
+// Rule 7: a request must be made at least 2 hours before the start,
+// so the owner always has at least 1 hour to answer it.
+function requestTooLate(startsAt, now = new Date()) {
+  return startsAt.getTime() - now.getTime() < REQUEST_MIN_HOURS_BEFORE * HOUR_MS;
+}
+
 // Rule 2: the value saved in Booking.activeSlot. It is unique in the database,
 // so two active bookings for the same pitch and hour are impossible.
 function activeSlotKey(pitchId, startsAt) {
@@ -89,6 +104,8 @@ module.exports = {
   MAX_DAYS_AHEAD,
   MAX_FUTURE_BOOKINGS,
   STRIKE_WINDOW_DAYS,
+  REQUEST_MIN_HOURS_BEFORE,
+  REQUEST_ANSWER_HOURS_BEFORE,
   ACTIVE_STATUSES,
   bookableVenueWhere,
   bookingWindowError,
@@ -96,6 +113,8 @@ module.exports = {
   priceForHour,
   needsApproval,
   cancellationDeadline,
+  requestAnswerDeadline,
+  requestTooLate,
   activeSlotKey,
   perPersonCents,
 };

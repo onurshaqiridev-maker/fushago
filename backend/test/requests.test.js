@@ -24,6 +24,25 @@ async function setup({ startsAt = slot(2, 20) } = {}) {
   return { owner, player, venue, pitch, booking, startsAt };
 }
 
+// A player with 2 strike points in the last 60 days (their bookings become requests).
+async function playerWithTwoStrikes() {
+  const user = await createUser();
+  const { pitch } = await createVenue();
+  for (let i = 0; i < 2; i++) {
+    const startsAt = slot(-5 - i, 20);
+    const b = await prisma.booking.create({
+      data: { pitchId: pitch.id, playerId: user.id, createdById: user.id, startsAt, endsAt: new Date(startsAt.getTime() + HOUR_MS), priceCents: 2500, status: 'NO_SHOW' },
+    });
+    await prisma.strike.create({ data: { playerId: user.id, bookingId: b.id, reason: 'NO_SHOW', points: 1 } });
+  }
+  return user;
+}
+
+// The first full hour that starts more than `minutes` from now (slots start on the hour).
+function hourAfter(minutes) {
+  return new Date(Math.ceil((Date.now() + minutes * 60 * 1000) / HOUR_MS) * HOUR_MS);
+}
+
 const approve = (agent, id) => agent.post(`/api/manage/bookings/${id}/approve`).set('Content-Type', 'application/json');
 const decline = (agent, id, reason) => agent.post(`/api/manage/bookings/${id}/decline`).send(reason === undefined ? {} : { reason });
 
@@ -103,6 +122,19 @@ describe('only answered once, only when it makes sense', () => {
     assert.equal((await decline(agent, booking.id)).status, 409);
   });
 
+  test('the owner can answer until 1 hour before the start, not later (422)', async () => {
+    const late = await setup({ startsAt: new Date(Date.now() + 50 * 60 * 1000) }); // starts in 50 min
+    assert.equal((await approve(await signIn(late.owner), late.booking.id)).status, 422);
+    const inTime = await setup({ startsAt: new Date(Date.now() + 70 * 60 * 1000) }); // starts in 70 min
+    assert.equal((await approve(await signIn(inTime.owner), inTime.booking.id)).status, 200);
+  });
+
+  test('requests past their answer deadline are not in the waiting list', async () => {
+    const late = await setup({ startsAt: new Date(Date.now() + 50 * 60 * 1000) });
+    const res = await (await signIn(late.owner)).get('/api/manage/requests');
+    assert.deepEqual(res.body.requests, []);
+  });
+
   test('a request whose start time has passed → 422', async () => {
     const { owner, booking } = await setup({ startsAt: slot(-1, 20) });
     assert.equal((await approve(await signIn(owner), booking.id)).status, 422);
@@ -157,20 +189,6 @@ describe('list of waiting requests', () => {
 });
 
 describe('the owner is emailed when a new request arrives', () => {
-  // A player with 2 strike points in the last 60 days (their bookings become requests).
-  async function playerWithTwoStrikes() {
-    const user = await createUser();
-    const { pitch } = await createVenue();
-    for (let i = 0; i < 2; i++) {
-      const startsAt = slot(-5 - i, 20);
-      const b = await prisma.booking.create({
-        data: { pitchId: pitch.id, playerId: user.id, createdById: user.id, startsAt, endsAt: new Date(startsAt.getTime() + HOUR_MS), priceCents: 2500, status: 'NO_SHOW' },
-      });
-      await prisma.strike.create({ data: { playerId: user.id, bookingId: b.id, reason: 'NO_SHOW', points: 1 } });
-    }
-    return user;
-  }
-
   test('a request → the venue owner gets an email with a link to answer it', async () => {
     const owner = await createUser({ role: 'OWNER' });
     const { pitch } = await createVenue({ ownerId: owner.id });
@@ -197,13 +215,14 @@ describe('the owner is emailed when a new request arrives', () => {
 describe('requests nobody answered are declined at the start time', () => {
   const { declineExpiredRequests, REASON } = require('../src/lib/expire-requests');
 
-  test('one minute before the start → still waiting; at the start → declined', async () => {
+  test('1 minute before the deadline → still waiting; at the deadline (1 h before the start) → declined', async () => {
     const { player, booking, startsAt } = await setup();
+    const deadline = new Date(startsAt.getTime() - HOUR_MS);
 
-    await declineExpiredRequests(new Date(startsAt.getTime() - 60 * 1000));
+    await declineExpiredRequests(new Date(deadline.getTime() - 60 * 1000));
     assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, 'PENDING');
 
-    await declineExpiredRequests(startsAt);
+    await declineExpiredRequests(deadline);
     const saved = await prisma.booking.findUnique({ where: { id: booking.id } });
     assert.equal(saved.status, 'CANCELLED');
     assert.equal(saved.activeSlot, null); // slot released
@@ -238,5 +257,33 @@ describe('requests nobody answered are declined at the start time', () => {
     const res = await (await signIn(player)).get(`/api/bookings/${booking.id}`);
     assert.equal(res.body.booking.status, 'CANCELLED');
     assert.equal(res.body.booking.cancelReason, REASON);
+  });
+});
+
+describe('requests must be made at least 2 hours before the start', () => {
+  test('player with strikes, less than 2 hours before → 422 and nothing saved', async () => {
+    const { pitch } = await createVenue();
+    const player = await playerWithTwoStrikes();
+    const res = await (await signIn(player)).post('/api/bookings').send({ pitchId: pitch.id, startsAt: hourAfter(60).toISOString() });
+    assert.equal(res.status, 422);
+    assert.match(res.body.error, /2 hours before/);
+    assert.equal(await prisma.booking.count({ where: { playerId: player.id, status: 'PENDING' } }), 0);
+  });
+
+  test('player with strikes, more than 2 hours before → request (PENDING) with an answer deadline', async () => {
+    const { pitch } = await createVenue();
+    const startsAt = hourAfter(180);
+    const res = await (await signIn(await playerWithTwoStrikes())).post('/api/bookings').send({ pitchId: pitch.id, startsAt: startsAt.toISOString() });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.booking.status, 'PENDING');
+    assert.equal(new Date(res.body.booking.answerBy).getTime(), startsAt.getTime() - HOUR_MS);
+  });
+
+  test('a normal player can still book until 30 minutes before', async () => {
+    const { pitch } = await createVenue();
+    const res = await (await signIn(await createUser())).post('/api/bookings').send({ pitchId: pitch.id, startsAt: hourAfter(60).toISOString() });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.booking.status, 'CONFIRMED');
+    assert.equal(res.body.booking.answerBy, null);
   });
 });

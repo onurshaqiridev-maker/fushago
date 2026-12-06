@@ -76,6 +76,13 @@ router.post(
           where: { playerId: player.id, createdAt: { gte: new Date(now.getTime() - rules.STRIKE_WINDOW_DAYS * DAY_MS) } },
         });
         const status = rules.needsApproval(strikes, now) ? 'PENDING' : 'CONFIRMED';
+        if (status === 'PENDING' && rules.requestTooLate(startsAt, now)) {
+          throw new HttpError(
+            422,
+            'Because of recent no-shows or late cancellations, the venue must approve your bookings, ' +
+              'so you can book only until 2 hours before the start. Pick a later time.',
+          );
+        }
 
         // Rule 2: activeSlot is unique in the database. If this pitch and hour is
         // already booked, the database refuses and Prisma throws error code P2002.
@@ -159,11 +166,16 @@ async function sendBookingEmail(player, booking) {
   });
 }
 
-// Rule 7: tell the venue owner a request is waiting for their answer.
-async function sendRequestEmailToOwner(owner, player, booking) {
-  const when = booking.startsAt.toLocaleString('en-GB', {
+// "Tuesday 8 December at 19:00" in local time.
+function formatWhen(moment) {
+  return moment.toLocaleString('en-GB', {
     timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
   });
+}
+
+// Rule 7: tell the venue owner a request is waiting for their answer.
+async function sendRequestEmailToOwner(owner, player, booking) {
+  const when = formatWhen(booking.startsAt);
   await sendEmail({
     to: owner.email,
     subject: `FushaGo: new booking request – ${booking.pitch.venue.name}, ${when}`,
@@ -172,7 +184,8 @@ async function sendRequestEmailToOwner(owner, player, booking) {
       `${player.name} asked to book ${booking.pitch.name} at ${booking.pitch.venue.name}.\n` +
       'This player had no-shows or late cancellations recently, so you decide.\n\n' +
       `When:  ${when}\nPrice: €${(booking.priceCents / 100).toFixed(2)}\nPhone: ${player.phone}\n\n` +
-      'The slot is held until you answer. Approve or decline here:\n' +
+      `Please answer by ${formatWhen(rules.requestAnswerDeadline(booking.startsAt))}. ` +
+      'If you don\'t, the request is declined automatically.\nApprove or decline here:\n' +
       `${config.frontendUrl}/manage/bookings`,
   });
 }

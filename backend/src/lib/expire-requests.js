@@ -1,19 +1,24 @@
 // Booking requests nobody answered (rule 7).
-// A request still PENDING when its slot starts is declined automatically:
+// A request still PENDING 1 hour before its slot starts is declined automatically:
 // - status → CANCELLED, and the slot is released (activeSlot = empty)
 // - the player gets an email and NO strike (waiting was not their fault)
-// The owner can't answer a request once it has started anyway (see routes/manage.js).
+// Why 1 hour before and not at the start: the player still has time to find another
+// pitch, and the freed slot can still be booked by others (until 30 minutes before).
+// The owner can't answer after this deadline either (see routes/manage.js).
 const prisma = require('../db');
+const { REQUEST_ANSWER_HOURS_BEFORE } = require('./rules');
+const { HOUR_MS } = require('./time');
 const { emailRequestAnswer } = require('./request-emails');
 
-const REASON = 'The venue did not answer the request before the start time.';
+const REASON = 'The venue did not answer the request in time (by 1 hour before the start).';
 const CHECK_EVERY_MS = 60 * 1000; // once a minute
 
-// Declines every request that started without an answer. Returns how many.
+// Declines every request whose answer deadline has passed. Returns how many.
 // `now` is an argument so tests can use a fixed clock.
 async function declineExpiredRequests(now = new Date()) {
   const expired = await prisma.booking.findMany({
-    where: { status: 'PENDING', startsAt: { lte: now } },
+    // deadline = startsAt − 1 hour has passed  ⇔  startsAt ≤ now + 1 hour
+    where: { status: 'PENDING', startsAt: { lte: new Date(now.getTime() + REQUEST_ANSWER_HOURS_BEFORE * HOUR_MS) } },
     include: { player: true, pitch: { include: { venue: true } } },
   });
 

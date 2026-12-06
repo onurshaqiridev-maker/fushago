@@ -26,7 +26,7 @@ FushaGo is a mobile-first web app for players and pitch owners in Kosovo and Nor
 ## What works now
 - **Sign up, sign in, sign out**, with email confirmation and four roles (player, owner, staff, admin).
 - **Flow 1 — player books a pitch:** choose a city and date → venue → free 1-hour slot → summary → confirm → share in WhatsApp. The owner and staff see the booking. Details: [docs/flow-1.md](docs/flow-1.md).
-- **Booking requests (rule 7):** players with 2 strikes send *requests*; the venue owner gets an email and **approves or declines** them under "Requests waiting" on the Venue bookings page. A request nobody answers before the slot starts is declined automatically (no strike for the player).
+- **Booking requests (rule 7):** players with 2 strikes send *requests*; the venue owner gets an email and **approves or declines** them under "Requests waiting" on the Venue bookings page. Requests can be made until 2 hours before the start; the owner must answer by 1 hour before, otherwise the request is declined automatically (no strike for the player).
 
 ## Run it
 Needs Node.js 22+.
@@ -69,7 +69,7 @@ Created by `npm run seed` (in `backend/`). It **deletes all data** and starts fr
 ```bash
 cd backend && npm test
 ```
-69 automated tests run on a separate database (`backend/prisma/test.db`). They check sign-in, roles, other people's data, every business rule of Flow 1, and approving/declining requests. Two of them are the most important:
+74 automated tests run on a separate database (`backend/prisma/test.db`). They check sign-in, roles, other people's data, every business rule of Flow 1, and approving/declining requests. Two of them are the most important:
 - **Two players book the same slot at the same moment → only one gets it** (rule 2).
 - **Requests without sign-in are rejected** with 401.
 

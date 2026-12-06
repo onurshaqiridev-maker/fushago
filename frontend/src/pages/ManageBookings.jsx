@@ -47,7 +47,7 @@ export default function ManageBookings() {
           <h2>Requests waiting ({requests.length})</h2>
           <p className="muted">
             {user.role === 'OWNER'
-              ? 'These players had no-shows or late cancellations, so you decide. The slot is held until you answer; requests not answered by the start time are declined automatically.'
+              ? 'These players had no-shows or late cancellations, so you decide. Answer by 1 hour before the start, otherwise the request is declined automatically.'
               : 'Only the venue owner can approve or decline these.'}
           </p>
           <ul className="timeline">
@@ -125,6 +125,7 @@ function RequestItem({ request, canAnswer, onAnswered }) {
       <div>
         <strong>{formatDateTime(request.startsAt)}</strong>
         <div>{request.player.name} · {request.venue.name}, {request.pitch.name}</div>
+        <div className="answer-by">⏰ Answer by {formatDateTime(request.answerBy)}</div>
         <div className="muted">
           {request.player.phone && <a href={`tel:${request.player.phone}`}>{request.player.phone}</a>} · {euro(request.priceCents)}
         </div>

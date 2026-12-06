@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
-import { euro, formatDate, formatTime } from '../format.js';
+import { euro, formatDate, formatDateTime, formatTime } from '../format.js';
 import { ErrorMessage, Loading, SuccessMessage } from '../components/Status.jsx';
 
 // Rule 12: the WhatsApp message shows the per-person price (information only).
@@ -44,7 +44,8 @@ export default function BookingDone() {
           <p>
             Because of earlier no-shows or late cancellations, the venue must approve this booking.
             We'll email you when they answer. The slot is held for you meanwhile.
-            If the venue hasn't answered by the start time, the request is cancelled automatically (no strike).
+            If the venue hasn't answered by <strong>{formatDateTime(booking.answerBy)}</strong> (1 hour before the start),
+            the request is cancelled automatically, with no strike.
           </p>
         </>
       )}

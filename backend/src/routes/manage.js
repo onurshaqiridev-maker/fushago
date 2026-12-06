@@ -10,6 +10,8 @@ const { todayLocal, addDays, localToUtc, isValidDateString } = require('../lib/t
 const { emailRequestAnswer } = require('../lib/request-emails');
 const { requireRole } = require('../middleware/auth');
 const v = require('../lib/validate');
+const { requestAnswerDeadline, REQUEST_ANSWER_HOURS_BEFORE } = require('../lib/rules');
+const { HOUR_MS } = require('../lib/time');
 
 const router = express.Router();
 
@@ -31,6 +33,8 @@ function manageView(booking, pitch, venue) {
     endsAt: booking.endsAt,
     priceCents: booking.priceCents,
     cancelReason: booking.cancelReason,
+    // Rule 7: the owner must answer a request by this time.
+    answerBy: booking.status === 'PENDING' ? requestAnswerDeadline(booking.startsAt) : null,
     pitch: { id: pitch.id, name: pitch.name },
     venue: { id: venue.id, name: venue.name },
     // Who booked: a registered player, or a walk-in guest name.
@@ -87,7 +91,12 @@ router.get(
   '/requests',
   asyncHandler(async (req, res) => {
     const requests = await prisma.booking.findMany({
-      where: { status: 'PENDING', startsAt: { gt: new Date() }, pitch: { venue: venuesWhere(req.user) } },
+      // Only requests that can still be answered (answer deadline not passed yet).
+      where: {
+        status: 'PENDING',
+        startsAt: { gt: new Date(Date.now() + REQUEST_ANSWER_HOURS_BEFORE * HOUR_MS) },
+        pitch: { venue: venuesWhere(req.user) },
+      },
       include: { player: playerSelect, pitch: { include: { venue: true } } },
       orderBy: { startsAt: 'asc' },
     });
@@ -104,7 +113,9 @@ async function findOwnersBooking(bookingId, owner) {
   });
   if (!booking) throw new HttpError(404, 'Booking not found.');
   if (booking.status !== 'PENDING') throw new HttpError(409, 'This request was already answered.');
-  if (booking.startsAt <= new Date()) throw new HttpError(422, 'This request has already started. It can no longer be answered.');
+  if (requestAnswerDeadline(booking.startsAt) <= new Date()) {
+    throw new HttpError(422, 'Too late: requests must be answered by 1 hour before the start. It was declined automatically.');
+  }
   return booking;
 }
 
