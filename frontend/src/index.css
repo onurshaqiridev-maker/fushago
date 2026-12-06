@@ -699,3 +699,43 @@ select:focus,
     display: none;
   }
 }
+
+/* Booking requests waiting for the owner (rule 7) */
+.requests {
+  border: 2px solid var(--floodlight-lime);
+}
+
+.timeline li.request {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.request-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.request-actions .btn {
+  padding: 9px 16px;
+}
+
+.request-decline {
+  width: 100%;
+}
+
+.request-decline label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.timeline li.request .alert {
+  width: 100%;
+  margin: 0;
+}

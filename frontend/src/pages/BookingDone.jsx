@@ -38,7 +38,7 @@ export default function BookingDone() {
 
   return (
     <div className="card form-card">
-      {booking.status === 'PENDING' ? (
+      {booking.status === 'PENDING' && (
         <>
           <h1>Request sent</h1>
           <p>
@@ -46,12 +46,22 @@ export default function BookingDone() {
             We'll email you when they answer. The slot is held for you meanwhile.
           </p>
         </>
-      ) : (
+      )}
+      {booking.status === 'CONFIRMED' && (
         <>
           <h1>You're booked! ⚽</h1>
           <SuccessMessage>We sent a confirmation email. The venue can see your booking.</SuccessMessage>
         </>
       )}
+      {booking.status === 'CANCELLED' && (
+        <>
+          <h1>Not booked</h1>
+          <ErrorMessage>
+            This booking was cancelled by the venue{booking.cancelReason ? `: ${booking.cancelReason}` : '.'}
+          </ErrorMessage>
+        </>
+      )}
+      {['PLAYED', 'NO_SHOW'].includes(booking.status) && <h1>Your booking</h1>}
 
       <dl className="summary">
         <dt>Venue</dt><dd>{booking.venue.name}<br /><span className="muted">{booking.venue.address}</span></dd>
@@ -61,9 +71,13 @@ export default function BookingDone() {
         <dt>Status</dt><dd><StatusBadge status={booking.status} /></dd>
       </dl>
 
-      <a className="btn btn-whatsapp btn-block" href={whatsAppLink(booking)} target="_blank" rel="noopener noreferrer">
-        Share in WhatsApp · {euro(booking.perPersonCents)} each
-      </a>
+      {/* Only share games that are going to happen */}
+      {['PENDING', 'CONFIRMED'].includes(booking.status) && (
+        <a className="btn btn-whatsapp btn-block" href={whatsAppLink(booking)} target="_blank" rel="noopener noreferrer">
+          Share in WhatsApp · {euro(booking.perPersonCents)} each
+        </a>
+      )}
+      {booking.status === 'CANCELLED' && <Link className="btn btn-primary btn-block" to="/find">Find another time</Link>}
       <Link className="btn btn-secondary btn-block" to="/my-bookings">My bookings</Link>
     </div>
   );

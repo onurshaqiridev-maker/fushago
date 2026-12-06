@@ -26,6 +26,7 @@ FushaGo is a mobile-first web app for players and pitch owners in Kosovo and Nor
 ## What works now
 - **Sign up, sign in, sign out**, with email confirmation and four roles (player, owner, staff, admin).
 - **Flow 1 — player books a pitch:** choose a city and date → venue → free 1-hour slot → summary → confirm → share in WhatsApp. The owner and staff see the booking. Details: [docs/flow-1.md](docs/flow-1.md).
+- **Booking requests (rule 7):** players with 2 strikes send *requests*; the venue owner **approves or declines** them under "Requests waiting" on the Venue bookings page.
 
 ## Run it
 Needs Node.js 22+.
@@ -57,18 +58,18 @@ Created by `npm run seed` (in `backend/`). It **deletes all data** and starts fr
 |---|---|---|
 | `player@fushago.test` | Player | Booking a pitch |
 | `player2@fushago.test` | Player | Already has bookings tomorrow (see "Taken" slots, test someone else's data) |
-| `strikes@fushago.test` | Player | Has 2 strikes → new bookings become **requests** (pending) |
+| `strikes@fushago.test` | Player | Has 2 strikes → new bookings become **requests** (pending); one request is already waiting |
 | `unverified@fushago.test` | Player | Email not confirmed → can't book |
-| `owner@fushago.test` | Owner | Owns *Arena Sport Prishtina* and *Fusha Dardania* |
+| `owner@fushago.test` | Owner | Owns *Arena Sport Prishtina* and *Fusha Dardania*; can approve/decline the waiting request |
 | `owner2@fushago.test` | Owner | Owns *Tetova Futsal* and two hidden venues (waiting for approval / subscription ended) |
-| `staff@fushago.test` | Staff | Works at *Arena Sport Prishtina* |
+| `staff@fushago.test` | Staff | Works at *Arena Sport Prishtina* (sees requests, can't answer them) |
 | `admin@fushago.test` | Admin | Sees bookings of every venue |
 
 ## Tests
 ```bash
 cd backend && npm test
 ```
-47 automated tests run on a separate database (`backend/prisma/test.db`). They check sign-in, roles, other people's data, and every business rule of Flow 1. Two of them are the most important:
+63 automated tests run on a separate database (`backend/prisma/test.db`). They check sign-in, roles, other people's data, every business rule of Flow 1, and approving/declining requests. Two of them are the most important:
 - **Two players book the same slot at the same moment → only one gets it** (rule 2).
 - **Requests without sign-in are rejected** with 401.
 

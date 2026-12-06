@@ -163,6 +163,9 @@ async function main() {
     });
   }
 
+  // ...and that player already sent one request: the owner must approve or decline it.
+  await booking(pitch2, strikes, localToUtc(tomorrow, 22), { status: 'PENDING' });
+
   console.log('Seed done. Test accounts (password for all: %s):', PASSWORD);
   console.table([
     { email: admin.email, role: 'ADMIN' },
@@ -171,7 +174,7 @@ async function main() {
     { email: staff.email, role: 'STAFF (Arena Sport Prishtina)' },
     { email: player.email, role: 'PLAYER' },
     { email: player2.email, role: 'PLAYER (has bookings tomorrow)' },
-    { email: strikes.email, role: 'PLAYER (2 strikes → bookings need approval)' },
+    { email: strikes.email, role: 'PLAYER (2 strikes → bookings need approval; 1 request waiting)' },
     { email: 'unverified@fushago.test', role: 'PLAYER (email not confirmed)' },
   ]);
 }

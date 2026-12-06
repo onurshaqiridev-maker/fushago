@@ -15,6 +15,7 @@ function bookingView(booking) {
     priceCents: booking.priceCents,
     perPersonCents: perPersonCents(booking.priceCents, pitch.playersPerSide),
     cancellationDeadline: cancellationDeadline(booking.startsAt),
+    cancelReason: booking.cancelReason, // e.g. why the owner declined a request
     createdAt: booking.createdAt,
     pitch: { id: pitch.id, name: pitch.name, surface: pitch.surface, playersPerSide: pitch.playersPerSide },
     venue: { id: venue.id, name: venue.name, city: venue.city, address: venue.address, phone: venue.phone },

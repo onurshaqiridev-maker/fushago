@@ -20,6 +20,7 @@ If this file and `rules-and-flows.md` disagree, `rules-and-flows.md` wins.
 | 5 | Sees the **booking summary**. | Shows venue, pitch, date, time, price, "Pay at the venue", and the free-cancellation deadline (start − 6 hours). |
 | 6 | Taps **"Confirm booking"**. | Checks every rule again on the server, saves the booking with the price copied from the pitch. Normal player → **CONFIRMED**. Player with 2+ strike points in the last 60 days → **PENDING** (a request the owner must approve). |
 | 7 | — | Sends a **booking confirmation email** to the player. The owner and staff see the booking in **Venue bookings**. |
+| 7a | *Only for a PENDING request:* the **owner** taps **Approve** or **Decline** (with an optional reason) under "Requests waiting". | Approve → **CONFIRMED**. Decline → **CANCELLED**, the slot is free again at once, and the player gets **no strike**. Either way the player gets an email. |
 | 8 | Taps **"Share in WhatsApp"**. | Opens WhatsApp with the place, date, time and the **per-person price** (price ÷ 10 players). |
 
 Payment: **none online.** The player pays at the venue (rule 8). There is no payment step and no payment status, because v1 has no online payments.
@@ -39,7 +40,7 @@ Payment: **none online.** The player pays at the venue (rule 8). There is no pay
 | Booking summary + "Confirm booking" | `/book?venue=…&pitch=…&start=…` | **Player** (others are sent to sign in) |
 | Booking done + "Share in WhatsApp" | `/bookings/:bookingId` | The player who made it |
 | My bookings | `/my-bookings` | **Player** |
-| Venue bookings (read only) | `/manage/bookings?date=…` | **Owner, Staff, Admin** |
+| Venue bookings + "Requests waiting" (Approve / Decline buttons for owners) | `/manage/bookings?date=…` | **Owner, Staff, Admin** (only owners answer requests) |
 
 A small header on every screen shows the logo, and either **Sign in** or the user's name with **Sign out**.
 
@@ -84,6 +85,14 @@ These browse endpoints are public on purpose: the **Visitor** role in `rules-and
 | Method | Address | What it does |
 |---|---|---|
 | GET | `/api/manage/bookings?date=YYYY-MM-DD` | Bookings on that day at the venues this person may see: an owner sees **their own** venues, staff see the venue they **work at**, an admin sees all. |
+| GET | `/api/manage/requests` | Upcoming **PENDING** requests at the venues this person may see. |
+
+### Owner only (rule 7: "approve booking requests")
+
+| Method | Address | What it does |
+|---|---|---|
+| POST | `/api/manage/bookings/:bookingId/approve` | PENDING → CONFIRMED. Only for bookings at **this owner's** venues (others → 404). Already answered → 409. Already started → 422. |
+| POST | `/api/manage/bookings/:bookingId/decline` | Body: `reason` (optional, max 200 characters). PENDING → CANCELLED, slot free again, no strike. Same checks as approve. |
 
 ### Answers the server gives
 
@@ -113,7 +122,7 @@ All of these are checked **on the server**. The front end checks some too, but o
 | **2.** One booking per pitch per slot | A database **unique key** on "pitch + start time" for active bookings. If two people confirm at the same moment, the database accepts only the first; the second gets **409 "Just taken, pick another time."** |
 | **3.** Book up to 14 days ahead, at least 30 min before | Start must be more than 30 minutes from now and no more than 14 days from now. |
 | **4.** At most 2 future bookings per player | Counts the player's `PENDING` + `CONFIRMED` bookings that have not started. A 3rd one → 422. The server saves bookings **one at a time** (`backend/src/lib/queue.js`), so two quick clicks can't both slip through. |
-| **7.** 2 strike points in 60 days → requests | Adds up the player's strike points from the last 60 days. 2 or more → the booking is saved as **PENDING**. A pending booking still holds the slot. |
+| **7.** 2 strike points in 60 days → requests | Adds up the player's strike points from the last 60 days. 2 or more → the booking is saved as **PENDING**. A pending booking still holds the slot until the owner answers. Only the **owner** of that venue can approve or decline; a request can be answered only once (if approve and decline arrive at the same moment, the first wins and the other gets 409). Declining gives **no strike**. |
 | **8.** Pay at the venue | No payment step. The summary says "Pay at the venue". |
 | **9.** Price changes don't touch existing bookings | The price (normal or peak, by hour) is copied into `Booking.priceCents` when booking. |
 | **10.** Blocked slots | A slot covered by a `SlotBlock` can't be booked. |
@@ -136,6 +145,8 @@ Money is always in **euro cents** (whole numbers).
 | See own bookings | ❌ | ✅ own only | — | — | — |
 | See bookings of a venue | ❌ | ❌ | ✅ own venues | ✅ their venue | ✅ all |
 | See who booked (name, phone) | ❌ | ❌ | ✅ own venues | ✅ their venue | ✅ |
+| See waiting requests | ❌ | ❌ | ✅ own venues | ✅ their venue | ✅ |
+| **Approve / decline** a request | ❌ | ❌ | ✅ own venues only | ❌ | ❌ |
 
 **Safety rules:**
 - Sign-up **always** creates a `PLAYER`. If someone sends `"role": "ADMIN"` it is ignored. Owner, staff and admin accounts are created by the seed script for now (owner sign-up belongs to Flow 3).
@@ -152,7 +163,7 @@ Money is always in **euro cents** (whole numbers).
 | **User** gets `emailVerifyTokenHash` and `emailVerifyExpiresAt` | For the confirm-email link (rule 11). Only the hash is stored. |
 | **Booking** gets `activeSlot` (text, **unique**, can be empty) | Holds `"pitchId:startTime"` from the moment a slot is booked. The database refuses a second booking with the same value (rule 2). When a booking is cancelled (Flow 2) it must be set back to empty, so the slot is free again. |
 
-All other models (`Venue`, `Pitch`, `OpeningHours`, `SlotBlock`, `Strike` …) already exist and are only read in this flow.
+All other models (`Venue`, `Pitch`, `OpeningHours`, `SlotBlock`, `Strike` …) already exist and are only read in this flow. Declining a request uses the existing `Booking.cancelledAt`, `cancelledById` and `cancelReason` fields (no new migration).
 
 Migration: `backend/prisma/migrations/20261206123529_auth_and_booking_slot/`.
 
@@ -162,7 +173,6 @@ Migration: `backend/prisma/migrations/20261206123529_auth_and_booking_slot/`.
 
 - Cancelling a booking, reminders, strikes being given (Flow 2).
 - Owner sign-up, creating venues/pitches/prices/opening hours, admin approval (Flow 3).
-- The owner **approving or declining** a `PENDING` booking (next step after Flow 1).
 - Walk-in / phone bookings by staff, no-shows, slot blocking screens.
 - Password reset, changing account details.
 - Sending real emails: in development, emails are **printed in the back-end terminal** (with the link to click).

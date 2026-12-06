@@ -2,7 +2,7 @@
 
 **Read everything in `docs/` before you change anything.** The business rules in `docs/rules-and-flows.md` decide how features work; if a rule is unclear, ask instead of guessing. Respect its "What version 1 will NOT do" list (no online payments, no SMS, no native app).
 
-Built so far: sign-up / sign-in / sign-out with roles, and **Flow 1** (player books a pitch) — see `docs/flow-1.md`.
+Built so far: sign-up / sign-in / sign-out with roles, **Flow 1** (player books a pitch) and owner **approve / decline of booking requests** (rule 7) — see `docs/flow-1.md`.
 
 ## Stack
 - **Front end:** React 19 + Vite 6 + React Router (JavaScript), in `frontend/`
@@ -40,7 +40,7 @@ fushago/
     │   ├── config.js       ← settings from environment variables
     │   ├── db.js           ← shared Prisma connection
     │   ├── middleware/auth.js ← sessions, requireAuth, requireRole
-    │   ├── routes/         ← auth, venues (public), bookings (player), manage (owner/staff/admin)
+    │   ├── routes/         ← auth, venues (public), bookings (player), manage (owner/staff/admin; approve/decline = owner)
     │   └── lib/            ← rules.js (business rules), slots, time, validate, mailer, queue, errors
     └── test/               ← automated tests (npm test)
 ```
