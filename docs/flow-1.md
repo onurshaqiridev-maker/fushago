@@ -20,7 +20,8 @@ If this file and `rules-and-flows.md` disagree, `rules-and-flows.md` wins.
 | 5 | Sees the **booking summary**. | Shows venue, pitch, date, time, price, "Pay at the venue", and the free-cancellation deadline (start − 6 hours). |
 | 6 | Taps **"Confirm booking"**. | Checks every rule again on the server, saves the booking with the price copied from the pitch. Normal player → **CONFIRMED**. Player with 2+ strike points in the last 60 days → **PENDING** (a request the owner must approve). |
 | 7 | — | Sends a **booking confirmation email** to the player. The owner and staff see the booking in **Venue bookings**. |
-| 7a | *Only for a PENDING request:* the **owner** taps **Approve** or **Decline** (with an optional reason) under "Requests waiting". | Approve → **CONFIRMED**. Decline → **CANCELLED**, the slot is free again at once, and the player gets **no strike**. Either way the player gets an email. |
+| 7a | — | *Only for a PENDING request:* the **venue owner** gets an email ("new booking request") with the player, time, price, phone and a link to Venue bookings. |
+| 7b | *Only for a PENDING request:* the **owner** taps **Approve** or **Decline** (with an optional reason) under "Requests waiting". | Approve → **CONFIRMED**. Decline → **CANCELLED**, the slot is free again at once, and the player gets **no strike**. Either way the player gets an email. |
 | 8 | Taps **"Share in WhatsApp"**. | Opens WhatsApp with the place, date, time and the **per-person price** (price ÷ 10 players). |
 
 Payment: **none online.** The player pays at the venue (rule 8). There is no payment step and no payment status, because v1 has no online payments.
@@ -122,7 +123,7 @@ All of these are checked **on the server**. The front end checks some too, but o
 | **2.** One booking per pitch per slot | A database **unique key** on "pitch + start time" for active bookings. If two people confirm at the same moment, the database accepts only the first; the second gets **409 "Just taken, pick another time."** |
 | **3.** Book up to 14 days ahead, at least 30 min before | Start must be more than 30 minutes from now and no more than 14 days from now. |
 | **4.** At most 2 future bookings per player | Counts the player's `PENDING` + `CONFIRMED` bookings that have not started. A 3rd one → 422. The server saves bookings **one at a time** (`backend/src/lib/queue.js`), so two quick clicks can't both slip through. |
-| **7.** 2 strike points in 60 days → requests | Adds up the player's strike points from the last 60 days. 2 or more → the booking is saved as **PENDING**. A pending booking still holds the slot until the owner answers. Only the **owner** of that venue can approve or decline; a request can be answered only once (if approve and decline arrive at the same moment, the first wins and the other gets 409). Declining gives **no strike**. |
+| **7.** 2 strike points in 60 days → requests | Adds up the player's strike points from the last 60 days. 2 or more → the booking is saved as **PENDING**. A pending booking still holds the slot until the owner answers. Only the **owner** of that venue can approve or decline; a request can be answered only once (if approve and decline arrive at the same moment, the first wins and the other gets 409). Declining gives **no strike**. The owner is **emailed** when a new request arrives. |
 | **8.** Pay at the venue | No payment step. The summary says "Pay at the venue". |
 | **9.** Price changes don't touch existing bookings | The price (normal or peak, by hour) is copied into `Booking.priceCents` when booking. |
 | **10.** Blocked slots | A slot covered by a `SlotBlock` can't be booked. |

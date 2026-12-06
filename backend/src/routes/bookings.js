@@ -30,7 +30,8 @@ router.post(
 
     const pitch = await prisma.pitch.findUnique({
       where: { id: pitchId },
-      include: { venue: { include: { openingHours: true } } },
+      // owner: so we can email them when a booking request arrives (rule 7)
+      include: { venue: { include: { openingHours: true, owner: { select: { name: true, email: true } } } } },
     });
     // A pitch of a venue that is not approved is hidden, so we answer "not found".
     if (!pitch || !pitch.isActive || pitch.venue.status !== 'APPROVED') {
@@ -99,6 +100,7 @@ router.post(
     }
 
     await sendBookingEmail(player, booking);
+    if (booking.status === 'PENDING') await sendRequestEmailToOwner(pitch.venue.owner, player, booking);
     res.status(201).json({ booking: bookingView(booking) });
   }),
 );
@@ -154,6 +156,24 @@ async function sendBookingEmail(player, booking) {
       `Venue: ${booking.pitch.venue.name}, ${booking.pitch.venue.address}\n` +
       `Pitch: ${booking.pitch.name}\nWhen:  ${when}\nPrice: €${price} (pay at the venue)\n\n` +
       `See your booking: ${config.frontendUrl}/bookings/${booking.id}`,
+  });
+}
+
+// Rule 7: tell the venue owner a request is waiting for their answer.
+async function sendRequestEmailToOwner(owner, player, booking) {
+  const when = booking.startsAt.toLocaleString('en-GB', {
+    timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+  });
+  await sendEmail({
+    to: owner.email,
+    subject: `FushaGo: new booking request – ${booking.pitch.venue.name}, ${when}`,
+    text:
+      `Hi ${owner.name},\n\n` +
+      `${player.name} asked to book ${booking.pitch.name} at ${booking.pitch.venue.name}.\n` +
+      'This player had no-shows or late cancellations recently, so you decide.\n\n' +
+      `When:  ${when}\nPrice: €${(booking.priceCents / 100).toFixed(2)}\nPhone: ${player.phone}\n\n` +
+      'The slot is held until you answer. Approve or decline here:\n' +
+      `${config.frontendUrl}/manage/bookings`,
   });
 }
 

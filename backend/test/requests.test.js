@@ -155,3 +155,41 @@ describe('list of waiting requests', () => {
     assert.equal((await agent.get('/api/manage/requests')).status, 403);
   });
 });
+
+describe('the owner is emailed when a new request arrives', () => {
+  // A player with 2 strike points in the last 60 days (their bookings become requests).
+  async function playerWithTwoStrikes() {
+    const user = await createUser();
+    const { pitch } = await createVenue();
+    for (let i = 0; i < 2; i++) {
+      const startsAt = slot(-5 - i, 20);
+      const b = await prisma.booking.create({
+        data: { pitchId: pitch.id, playerId: user.id, createdById: user.id, startsAt, endsAt: new Date(startsAt.getTime() + HOUR_MS), priceCents: 2500, status: 'NO_SHOW' },
+      });
+      await prisma.strike.create({ data: { playerId: user.id, bookingId: b.id, reason: 'NO_SHOW', points: 1 } });
+    }
+    return user;
+  }
+
+  test('a request → the venue owner gets an email with a link to answer it', async () => {
+    const owner = await createUser({ role: 'OWNER' });
+    const { pitch } = await createVenue({ ownerId: owner.id });
+    const player = await playerWithTwoStrikes();
+
+    const res = await (await signIn(player)).post('/api/bookings').send({ pitchId: pitch.id, startsAt: slot(2, 20).toISOString() });
+    assert.equal(res.body.booking.status, 'PENDING');
+
+    const email = outbox.findLast((m) => m.to === owner.email);
+    assert.ok(email, 'the owner got an email');
+    assert.ok(email.subject.includes('new booking request'));
+    assert.ok(email.text.includes(player.name) && email.text.includes('/manage/bookings'));
+  });
+
+  test('a normal (confirmed) booking → no email to the owner', async () => {
+    const owner = await createUser({ role: 'OWNER' });
+    const { pitch } = await createVenue({ ownerId: owner.id });
+    const res = await (await signIn(await createUser())).post('/api/bookings').send({ pitchId: pitch.id, startsAt: slot(2, 20).toISOString() });
+    assert.equal(res.body.booking.status, 'CONFIRMED');
+    assert.equal(outbox.some((m) => m.to === owner.email), false);
+  });
+});
