@@ -223,3 +223,11 @@ model Strike {
   player  User    @relation(fields: [playerId], references: [id], onDelete: Cascade)
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 }
+
+// Website settings the admin changes in Admin → Settings (/admin), e.g. the Claude API key.
+// One row per setting: key = its name, value = its value.
+model Setting {
+  key       String   @id // e.g. "ANTHROPIC_API_KEY"
+  value     String
+  updatedAt DateTime @updatedAt
+}

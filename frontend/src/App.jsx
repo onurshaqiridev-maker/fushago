@@ -13,6 +13,7 @@ import BookingDone from './pages/BookingDone.jsx';
 import MyBookings from './pages/MyBookings.jsx';
 import ManageBookings from './pages/ManageBookings.jsx';
 import NotFound from './pages/NotFound.jsx';
+import AdminSettings from './pages/AdminSettings.jsx';
 
 const STAFF_ROLES = ['OWNER', 'STAFF', 'ADMIN'];
 
@@ -36,6 +37,9 @@ function App() {
 
         {/* Owners, staff and admins */}
         <Route path="/manage/bookings" element={<RequireRole roles={STAFF_ROLES}><ManageBookings /></RequireRole>} />
+
+        {/* Admins only: Settings (Claude API key). Not signed in → sign-in page first. */}
+        <Route path="/admin" element={<RequireRole roles={['ADMIN']}><AdminSettings /></RequireRole>} />
 
         <Route path="*" element={<NotFound />} />
       </Route>

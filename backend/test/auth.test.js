@@ -20,6 +20,8 @@ describe('requests without sign-in are rejected', () => {
     ['get', '/api/manage/requests'],
     ['post', '/api/manage/bookings/1/approve'],
     ['post', '/api/manage/bookings/1/decline'],
+    ['get', '/api/admin/settings'],
+    ['put', '/api/admin/settings/claude-key'],
     ['get', '/api/some-new-route'], // protected by default, even if it doesn't exist yet
   ];
 

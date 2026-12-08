@@ -20,6 +20,7 @@ The real source is [`backend/prisma/schema.prisma`](../backend/prisma/schema.pri
 | **Booking** | One reserved hour on one pitch. Saves the price at the moment of booking. Status: PENDING, CONFIRMED, CANCELLED, PLAYED, NO_SHOW. `activeSlot` ("pitchId:startTime", unique) stops double bookings; it is emptied when a booking is cancelled. | Pitch, player (User, empty for walk-ins), creator (User), maybe a RecurringBooking |
 | **RecurringBooking** | A team that plays every week at the same time ("every Tuesday 20:00"). | Pitch, creates Bookings |
 | **SlotBlock** | Time the owner closed a pitch (maintenance, tournament). | Pitch |
+| **Setting** | A website setting the admin changes at `/admin`, e.g. the Claude API key (`ANTHROPIC_API_KEY`). One row per setting. | — |
 | **Strike** | A penalty: 1 point for a no-show, 0.5 for a late cancellation. | the player (User) and the Booking it came from |
 
 ## Which rule lives where

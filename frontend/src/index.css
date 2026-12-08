@@ -748,3 +748,16 @@ select:focus,
 .alert-info {
   border: 2px solid var(--floodlight-lime);
 }
+
+/* Admin → Settings: "Saved sk-ant-…1234" line */
+.key-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 16px;
+}
+
+.key-status .muted {
+  margin: 0;
+}
