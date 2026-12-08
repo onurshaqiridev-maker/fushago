@@ -14,6 +14,9 @@ import MyBookings from './pages/MyBookings.jsx';
 import ManageBookings from './pages/ManageBookings.jsx';
 import NotFound from './pages/NotFound.jsx';
 import AdminSettings from './pages/AdminSettings.jsx';
+import AdminVenues from './pages/AdminVenues.jsx';
+import OwnerVenues from './pages/OwnerVenues.jsx';
+import OwnerVenue from './pages/OwnerVenue.jsx';
 
 const STAFF_ROLES = ['OWNER', 'STAFF', 'ADMIN'];
 
@@ -28,6 +31,7 @@ function App() {
         <Route path="/venues/:venueId" element={<VenuePage />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/owner/signup" element={<SignUp owner />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
 
         {/* Players only */}
@@ -38,8 +42,13 @@ function App() {
         {/* Owners, staff and admins */}
         <Route path="/manage/bookings" element={<RequireRole roles={STAFF_ROLES}><ManageBookings /></RequireRole>} />
 
+        {/* Owners only: set up venues (flow 3) */}
+        <Route path="/owner/venues" element={<RequireRole roles={['OWNER']}><OwnerVenues /></RequireRole>} />
+        <Route path="/owner/venues/:venueId" element={<RequireRole roles={['OWNER']}><OwnerVenue /></RequireRole>} />
+
         {/* Admins only: Settings (Claude API key). Not signed in → sign-in page first. */}
         <Route path="/admin" element={<RequireRole roles={['ADMIN']}><AdminSettings /></RequireRole>} />
+        <Route path="/admin/venues" element={<RequireRole roles={['ADMIN']}><AdminVenues /></RequireRole>} />
 
         <Route path="*" element={<NotFound />} />
       </Route>

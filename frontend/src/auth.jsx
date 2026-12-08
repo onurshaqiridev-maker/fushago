@@ -31,8 +31,9 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
-  async function signUp(details) {
-    const data = await api('/auth/register', { method: 'POST', body: details });
+  // owner = true → a venue owner account (flow 3), otherwise a player.
+  async function signUp(details, { owner = false } = {}) {
+    const data = await api(owner ? '/auth/register-owner' : '/auth/register', { method: 'POST', body: details });
     setUser(data.user);
     return data.user;
   }

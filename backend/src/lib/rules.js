@@ -12,6 +12,9 @@ const REQUEST_MIN_HOURS_BEFORE = 2; // rule 7: requests must be made at least 2 
 const REQUEST_ANSWER_HOURS_BEFORE = 1; // rule 7: the owner must answer by 1 h before, or it is declined
 const DEFAULT_PLAYERS = 10; // rule 12
 const LATE_CANCEL_POINTS = 0.5; // rule 5: a late cancellation = ½ strike
+const NO_SHOW_POINTS = 1; // rule 6: a no-show = 1 strike
+const MARK_WINDOW_HOURS = 24; // rule 6 + flow 3 step 7: mark within 24 h after the slot, else it counts as Played
+const TRIAL_MONTHS = 3; // flow 3, step 5: 3-month free trial after admin approval
 const REMINDER_HOURS_BEFORE = 3; // flow 2, step 1: reminder email 3 hours before the game
 
 // Statuses that hold a slot and count as a "future booking".
@@ -82,6 +85,23 @@ function isLateCancel(startsAt, now = new Date()) {
   return now.getTime() > cancellationDeadline(startsAt).getTime();
 }
 
+// Rule 6: owner/staff can mark Played or No-show from the start of the slot
+// until 24 hours after it ended. Returns an error message, or null if allowed.
+function markWindowError(booking, now = new Date()) {
+  if (now < booking.startsAt) return 'You can mark this after the game has started.';
+  if (now.getTime() > booking.endsAt.getTime() + MARK_WINDOW_HOURS * HOUR_MS) {
+    return 'Too late: games can be marked only within 24 hours. It counts as Played.';
+  }
+  return null;
+}
+
+// Flow 3, step 5: the free trial ends 3 months after approval.
+function trialEnd(approvedAt) {
+  const end = new Date(approvedAt);
+  end.setUTCMonth(end.getUTCMonth() + TRIAL_MONTHS);
+  return end;
+}
+
 // Flow 2, step 1: when the reminder email goes out (3 hours before the start).
 function reminderTime(startsAt) {
   return new Date(startsAt.getTime() - REMINDER_HOURS_BEFORE * HOUR_MS);
@@ -120,6 +140,8 @@ module.exports = {
   REQUEST_ANSWER_HOURS_BEFORE,
   ACTIVE_STATUSES,
   LATE_CANCEL_POINTS,
+  NO_SHOW_POINTS,
+  MARK_WINDOW_HOURS,
   REMINDER_HOURS_BEFORE,
   bookableVenueWhere,
   bookingWindowError,
@@ -128,6 +150,8 @@ module.exports = {
   needsApproval,
   cancellationDeadline,
   isLateCancel,
+  markWindowError,
+  trialEnd,
   reminderTime,
   requestAnswerDeadline,
   requestTooLate,

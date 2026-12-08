@@ -79,7 +79,8 @@ export default function ManageBookings() {
           ) : (
             <ul className="timeline">
               {venue.bookings.map((b) => (
-                <BookingItem key={b.id} booking={b} canCancel={user.role === 'OWNER'} onCancelled={load} />
+                <BookingItem key={b.id} booking={b} canCancel={user.role === 'OWNER'}
+                  canMark={['OWNER', 'STAFF'].includes(user.role)} onChanged={load} />
               ))}
             </ul>
           )}
@@ -91,12 +92,32 @@ export default function ManageBookings() {
 
 // One booking of the day. Owners can cancel a confirmed booking with a reason
 // (flow 2, step 5): the player is emailed at once and gets no strike.
-function BookingItem({ booking: b, canCancel, onCancelled }) {
+// Flow 3, step 7: after the start (until 24 h after the end) owners and staff tap Played or No-show.
+const MARK_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function BookingItem({ booking: b, canCancel, canMark, onChanged }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const cancellable = canCancel && b.status === 'CONFIRMED' && new Date(b.startsAt) > Date.now();
+  const now = Date.now();
+  const cancellable = canCancel && b.status === 'CONFIRMED' && new Date(b.startsAt) > now;
+  const markable = canMark && b.status === 'CONFIRMED' && new Date(b.startsAt) <= now &&
+    now <= new Date(b.endsAt).getTime() + MARK_WINDOW_MS;
+
+  async function mark(action) {
+    if (action === 'no-show' && !window.confirm(`Mark ${b.player.name} as a no-show? A FushaGo player gets 1 strike.`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/manage/bookings/${b.id}/${action}`, { method: 'POST', body: {} });
+      await onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function cancel(event) {
     event.preventDefault();
@@ -104,7 +125,7 @@ function BookingItem({ booking: b, canCancel, onCancelled }) {
     setError('');
     try {
       await api(`/manage/bookings/${b.id}/cancel`, { method: 'POST', body: { reason: reason.trim() } });
-      await onCancelled(); // reload the list
+      await onChanged(); // reload the list
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -115,7 +136,7 @@ function BookingItem({ booking: b, canCancel, onCancelled }) {
     <li>
       <strong className="timeline-time">{formatTime(b.startsAt)}</strong>
       <div>
-        <div>{b.player.name} · {b.pitch.name}</div>
+        <div>{b.player.name} · {b.pitch.name}{b.isWeekly && <span className="muted"> · weekly</span>}</div>
         <div className="muted">
           {b.player.phone && <a href={`tel:${b.player.phone}`}>{b.player.phone}</a>} · {euro(b.priceCents)}
         </div>
@@ -128,6 +149,14 @@ function BookingItem({ booking: b, canCancel, onCancelled }) {
           <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>Cancel</button>
         )}
       </div>
+
+      {markable && (
+        <div className="request-actions mark-actions">
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => mark('played')}>Played</button>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => mark('no-show')}>No-show</button>
+        </div>
+      )}
+      {!open && <ErrorMessage>{error}</ErrorMessage>}
 
       {open && (
         <form className="owner-cancel" onSubmit={cancel}>

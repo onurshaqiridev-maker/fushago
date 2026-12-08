@@ -50,37 +50,42 @@ async function sendVerificationEmail(user) {
 // ---------- Public routes (no sign-in needed) ----------
 const publicRouter = express.Router();
 
+// Creates an account with a FIXED role. The role never comes from the request,
+// so nobody can make themselves an ADMIN.
+async function createAccount(req, res, role) {
+  const body = req.body || {};
+  const name = v.requireText(body.name, 'Name', { min: 2, max: 80 });
+  const email = v.requireEmail(body.email);
+  const phone = v.requirePhone(body.phone);
+  const password = v.requirePassword(body.password);
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) throw new HttpError(409, 'An account with this email already exists. Try signing in.');
+
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: { name, email, phone, passwordHash: await bcrypt.hash(password, BCRYPT_COST), role },
+    });
+  } catch (error) {
+    // Two sign-ups with the same email at the same moment: the database's unique rule stops the second.
+    if (error.code === 'P2002') throw new HttpError(409, 'An account with this email already exists. Try signing in.');
+    throw error;
+  }
+
+  await sendVerificationEmail(user);
+  await startSession(res, user.id); // signed in straight away
+  res.status(201).json({ user: publicUser(user) });
+}
+
 // POST /api/auth/register  { name, email, phone, password }
-publicRouter.post(
-  '/register',
-  authLimiter,
-  asyncHandler(async (req, res) => {
-    const body = req.body || {};
-    const name = v.requireText(body.name, 'Name', { min: 2, max: 80 });
-    const email = v.requireEmail(body.email);
-    const phone = v.requirePhone(body.phone);
-    const password = v.requirePassword(body.password);
-    // We never read body.role: everyone who signs up here is a PLAYER.
+// We never read body.role: everyone who signs up here is a PLAYER.
+publicRouter.post('/register', authLimiter, asyncHandler((req, res) => createAccount(req, res, 'PLAYER')));
 
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) throw new HttpError(409, 'An account with this email already exists. Try signing in.');
-
-    let user;
-    try {
-      user = await prisma.user.create({
-        data: { name, email, phone, passwordHash: await bcrypt.hash(password, BCRYPT_COST), role: 'PLAYER' },
-      });
-    } catch (error) {
-      // Two sign-ups with the same email at the same moment: the database's unique rule stops the second.
-      if (error.code === 'P2002') throw new HttpError(409, 'An account with this email already exists. Try signing in.');
-      throw error;
-    }
-
-    await sendVerificationEmail(user);
-    await startSession(res, user.id); // signed in straight away
-    res.status(201).json({ user: publicUser(user) });
-  }),
-);
+// POST /api/auth/register-owner  { name, email, phone, password }   (flow 3, step 1)
+// Always creates a venue OWNER. An owner's venue stays hidden until an admin approves it,
+// so signing up as an owner gives no power over anyone else's data.
+publicRouter.post('/register-owner', authLimiter, asyncHandler((req, res) => createAccount(req, res, 'OWNER')));
 
 // POST /api/auth/login  { email, password }
 publicRouter.post(

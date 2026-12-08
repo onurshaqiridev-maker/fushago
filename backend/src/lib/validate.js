@@ -58,7 +58,32 @@ function requireDateTime(value, field) {
   return date;
 }
 
+// A whole number between min and max. Accepts 5 or "5".
+function requireInt(value, field, { min, max }) {
+  const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (!Number.isInteger(number) || number < min || number > max) {
+    throw new HttpError(400, `${field} must be a whole number from ${min} to ${max}.`);
+  }
+  return number;
+}
+
+// Text that may be left empty: returns null when empty.
+function optionalText(value, field, { max = 500 } = {}) {
+  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) return null;
+  return requireText(value, field, { max });
+}
+
+// A calendar date like "2026-12-31".
+function requireDate(value, field) {
+  const { isValidDateString } = require('./time');
+  if (!isValidDateString(value)) throw new HttpError(400, `${field} must look like 2026-12-31.`);
+  return value;
+}
+
 module.exports = {
+  requireInt,
+  optionalText,
+  requireDate,
   requireText,
   requireEmail,
   requirePhone,

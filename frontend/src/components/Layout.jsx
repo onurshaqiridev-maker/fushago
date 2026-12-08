@@ -24,8 +24,10 @@ export default function Layout() {
         <nav className="topbar-nav">
           <NavLink to="/find">Find a pitch</NavLink>
           {user?.role === 'PLAYER' && <NavLink to="/my-bookings">My bookings</NavLink>}
-          {user && user.role !== 'PLAYER' && <NavLink to="/manage/bookings">Venue bookings</NavLink>}
-          {user?.role === 'ADMIN' && <NavLink to="/admin">Settings</NavLink>}
+          {user?.role === 'OWNER' && <NavLink to="/owner/venues">My venues</NavLink>}
+          {user && user.role !== 'PLAYER' && <NavLink to="/manage/bookings">Bookings</NavLink>}
+          {user?.role === 'ADMIN' && <NavLink to="/admin/venues">Venues</NavLink>}
+          {user?.role === 'ADMIN' && <NavLink to="/admin" end>Settings</NavLink>}
           {user ? (
             <>
               <span className="topbar-user">{user.name}</span>
