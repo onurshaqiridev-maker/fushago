@@ -9,7 +9,16 @@ const { setup } = require('./setup');
 
 const ROOT = path.join(__dirname, '..');
 
-setup();
+try {
+  setup();
+} catch (error) {
+  // A step failed (often: an old FushaGo is still running and blocks the files).
+  console.error('\n==============================================================');
+  console.error('  ❌ FushaGo could not get ready (see the red error above).');
+  console.error('  Easiest fix: restart your computer, then open VS Code again.');
+  console.error('==============================================================\n');
+  process.exit(1);
+}
 
 // Start a long-running program (like "npm run dev") and show its output here.
 function start(args, folder) {
