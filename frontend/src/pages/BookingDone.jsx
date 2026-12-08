@@ -1,6 +1,8 @@
 // Flow 1, steps 7–8: the booking is saved; share it in WhatsApp.
+// Flow 2: "We're coming" (from 3 hours before) and "Cancel booking".
+// The reminder email links here with ?answer=coming or ?answer=cancel.
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { euro, formatDate, formatDateTime, formatTime } from '../format.js';
 import { ErrorMessage, Loading, SuccessMessage } from '../components/Status.jsx';
@@ -17,8 +19,10 @@ function whatsAppLink(booking) {
 
 export default function BookingDone() {
   const { bookingId } = useParams();
+  const [params] = useSearchParams();
   const [booking, setBooking] = useState(null);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     api(`/bookings/${bookingId}`)
@@ -36,8 +40,29 @@ export default function BookingDone() {
   }
   if (!booking) return <Loading />;
 
+  const now = Date.now();
+  const notStarted = new Date(booking.startsAt) > now;
+  const canCancel = ['PENDING', 'CONFIRMED'].includes(booking.status) && notStarted;
+  // "We're coming" appears from 3 hours before the start (when the reminder is sent).
+  const canSayComing = booking.status === 'CONFIRMED' && notStarted && now >= new Date(booking.reminderAt);
+
+  async function sayComing() {
+    try {
+      const data = await api(`/bookings/${booking.id}/coming`, { method: 'POST', body: {} });
+      setBooking(data.booking);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function onCancelled(data) {
+    setBooking(data.booking);
+    setMessage(data.strike ? 'Booking cancelled. Because it was less than 6 hours before the start, you got ½ strike.' : 'Booking cancelled. No strike.');
+  }
+
   return (
     <div className="card form-card">
+      <SuccessMessage>{message}</SuccessMessage>
       {booking.status === 'PENDING' && (
         <>
           <h1>Request sent</h1>
@@ -55,11 +80,12 @@ export default function BookingDone() {
           <SuccessMessage>We sent a confirmation email. The venue can see your booking.</SuccessMessage>
         </>
       )}
-      {booking.status === 'CANCELLED' && (
+      {booking.status === 'CANCELLED' && booking.cancelledBy === 'player' && <h1>Booking cancelled</h1>}
+      {booking.status === 'CANCELLED' && booking.cancelledBy === 'venue' && (
         <>
           <h1>Not booked</h1>
           <ErrorMessage>
-            This booking was cancelled{booking.cancelReason ? `: ${booking.cancelReason}` : ' by the venue.'}
+            The venue cancelled this booking{booking.cancelReason ? `: ${booking.cancelReason}` : '.'} This is not a strike for you.
           </ErrorMessage>
         </>
       )}
@@ -71,7 +97,16 @@ export default function BookingDone() {
         <dt>When</dt><dd>{formatDate(booking.startsAt)}, {formatTime(booking.startsAt)} – {formatTime(booking.endsAt)}</dd>
         <dt>Price</dt><dd className="price">{euro(booking.priceCents)} <span className="muted">· pay at the venue</span></dd>
         <dt>Status</dt><dd><StatusBadge status={booking.status} /></dd>
+        {booking.status === 'CONFIRMED' && notStarted && (
+          <><dt>Free cancel</dt><dd>until {formatDateTime(booking.cancellationDeadline)}</dd></>
+        )}
       </dl>
+
+      {canSayComing && (booking.comingAt ? (
+        <SuccessMessage>You told the venue you're coming. Have a great game! ⚽</SuccessMessage>
+      ) : (
+        <button type="button" className="btn btn-primary btn-block" onClick={sayComing}>✅ We're coming</button>
+      ))}
 
       {/* Only share games that are going to happen */}
       {['PENDING', 'CONFIRMED'].includes(booking.status) && (
@@ -79,8 +114,61 @@ export default function BookingDone() {
           Share in WhatsApp · {euro(booking.perPersonCents)} each
         </a>
       )}
+      {canCancel && (
+        <CancelBooking booking={booking} startOpen={params.get('answer') === 'cancel'} onCancelled={onCancelled} />
+      )}
       {booking.status === 'CANCELLED' && <Link className="btn btn-primary btn-block" to="/find">Find another time</Link>}
       <Link className="btn btn-secondary btn-block" to="/my-bookings">My bookings</Link>
+    </div>
+  );
+}
+
+// "Cancel booking" opens a box that says clearly if it is free or costs ½ strike (rule 5).
+function CancelBooking({ booking, startOpen, onCancelled }) {
+  const [open, setOpen] = useState(startOpen);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-secondary btn-block" onClick={() => setOpen(true)}>
+        Cancel booking
+      </button>
+    );
+  }
+
+  const late = booking.status === 'CONFIRMED' && Date.now() > new Date(booking.cancellationDeadline);
+
+  async function cancel() {
+    setBusy(true);
+    setError('');
+    try {
+      onCancelled(await api(`/bookings/${booking.id}/cancel`, { method: 'POST', body: {} }));
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={`alert ${late ? 'alert-error' : 'alert-info'} cancel-box`}>
+      <div>
+        <strong>Cancel this booking?</strong>
+        <p>
+          {booking.status === 'PENDING' && 'Withdrawing a request is free (no strike).'}
+          {booking.status === 'CONFIRMED' && !late && 'It is more than 6 hours before the start, so cancelling is free (no strike).'}
+          {late && 'It is less than 6 hours before the start: you will get ½ strike. With 2 strikes in 60 days, the venue must approve your next bookings.'}
+        </p>
+        <ErrorMessage>{error}</ErrorMessage>
+        <div className="request-actions">
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={cancel}>
+            {busy ? 'Cancelling…' : 'Yes, cancel'}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setOpen(false)}>
+            Keep booking
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

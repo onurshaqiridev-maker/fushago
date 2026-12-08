@@ -2,7 +2,7 @@
 
 **Read everything in `docs/` before you change anything.** The business rules in `docs/rules-and-flows.md` decide how features work; if a rule is unclear, ask instead of guessing. Respect its "What version 1 will NOT do" list (no online payments, no SMS, no native app).
 
-Built so far: sign-up / sign-in / sign-out with roles, **Flow 1** (player books a pitch) and owner **approve / decline of booking requests** (rule 7) — see `docs/flow-1.md`. Admin **Settings** at `/admin`: save the Claude API key (not used by any feature yet).
+Built so far: sign-up / sign-in / sign-out with roles, **Flow 1** (player books a pitch) and owner **approve / decline of booking requests** (rule 7) — see `docs/flow-1.md`. **Flow 2** (3-hour reminder, "We're coming", player cancel with ½ strike when late, owner cancel with reason) — see `docs/flow-2.md`. Admin **Settings** at `/admin`: save the Claude API key (not used by any feature yet).
 
 ## Stack
 - **Front end:** React 19 + Vite 6 + React Router (JavaScript), in `frontend/`
@@ -18,7 +18,7 @@ fushago/
 ├── scripts/                ← setup.js (install, .env, database, ADMIN-LOGIN.md; safe to re-run), dev.js (setup + start both + open /admin)
 ├── .vscode/tasks.json      ← VS Code runs scripts/dev.js by itself when the folder opens
 ├── .devcontainer/          ← GitHub Codespaces: runs scripts/setup.js, then start.sh
-├── docs/                   ← business, brand, rules, stack, data model, flow-1 (read first)
+├── docs/                   ← business, brand, rules, stack, data model, flow-1, flow-2 (read first)
 │   └── brand/              ← logo files
 ├── frontend/               ← React app (the website)
 │   ├── public/             ← logo-icon.svg and other static files
@@ -46,7 +46,8 @@ fushago/
     │   ├── routes/         ← auth, venues (public), bookings (player), manage (owner/staff/admin; approve/decline = owner),
     │   │                     admin (ADMIN only: settings, Claude API key)
     │   └── lib/            ← rules.js (business rules), slots, time, validate, mailer, queue, errors, ai (getAi(): Claude client),
-    │                         expire-requests (every minute: auto-decline unanswered requests)
+    │                         expire-requests (every minute: auto-decline unanswered requests),
+    │                         reminders (every minute: 3-hour reminder emails), flow2-emails
     └── test/               ← automated tests (npm test)
 ```
 

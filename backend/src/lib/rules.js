@@ -11,6 +11,8 @@ const STRIKE_WINDOW_DAYS = 60; // rule 7
 const REQUEST_MIN_HOURS_BEFORE = 2; // rule 7: requests must be made at least 2 h before the start
 const REQUEST_ANSWER_HOURS_BEFORE = 1; // rule 7: the owner must answer by 1 h before, or it is declined
 const DEFAULT_PLAYERS = 10; // rule 12
+const LATE_CANCEL_POINTS = 0.5; // rule 5: a late cancellation = ½ strike
+const REMINDER_HOURS_BEFORE = 3; // flow 2, step 1: reminder email 3 hours before the game
 
 // Statuses that hold a slot and count as a "future booking".
 const ACTIVE_STATUSES = ['PENDING', 'CONFIRMED'];
@@ -75,6 +77,16 @@ function cancellationDeadline(startsAt) {
   return new Date(startsAt.getTime() - FREE_CANCEL_HOURS * HOUR_MS);
 }
 
+// Rule 5: cancelling less than 6 hours before the start is "late" (½ strike).
+function isLateCancel(startsAt, now = new Date()) {
+  return now.getTime() > cancellationDeadline(startsAt).getTime();
+}
+
+// Flow 2, step 1: when the reminder email goes out (3 hours before the start).
+function reminderTime(startsAt) {
+  return new Date(startsAt.getTime() - REMINDER_HOURS_BEFORE * HOUR_MS);
+}
+
 // Rule 7: the owner must answer a request by this moment (1 hour before the start).
 // After it, the request is declined automatically (see lib/expire-requests.js).
 // This gives the player time to find another pitch, and the slot can still be booked by others.
@@ -107,12 +119,16 @@ module.exports = {
   REQUEST_MIN_HOURS_BEFORE,
   REQUEST_ANSWER_HOURS_BEFORE,
   ACTIVE_STATUSES,
+  LATE_CANCEL_POINTS,
+  REMINDER_HOURS_BEFORE,
   bookableVenueWhere,
   bookingWindowError,
   slotTimeError,
   priceForHour,
   needsApproval,
   cancellationDeadline,
+  isLateCancel,
+  reminderTime,
   requestAnswerDeadline,
   requestTooLate,
   activeSlotKey,

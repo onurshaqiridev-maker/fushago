@@ -8,6 +8,7 @@ const prisma = require('../db');
 const { HttpError, asyncHandler } = require('../lib/errors');
 const { todayLocal, addDays, localToUtc, isValidDateString } = require('../lib/time');
 const { emailRequestAnswer } = require('../lib/request-emails');
+const { emailPlayerOwnerCancelled } = require('../lib/flow2-emails');
 const { requireRole } = require('../middleware/auth');
 const v = require('../lib/validate');
 const { requestAnswerDeadline, REQUEST_ANSWER_HOURS_BEFORE } = require('../lib/rules');
@@ -33,6 +34,7 @@ function manageView(booking, pitch, venue) {
     endsAt: booking.endsAt,
     priceCents: booking.priceCents,
     cancelReason: booking.cancelReason,
+    comingAt: booking.comingAt, // flow 2: the player tapped "We're coming"
     // Rule 7: the owner must answer a request by this time.
     answerBy: booking.status === 'PENDING' ? requestAnswerDeadline(booking.startsAt) : null,
     pitch: { id: pitch.id, name: pitch.name },
@@ -174,6 +176,42 @@ router.post(
         '\n\nThe slot is free again. You can pick another time on FushaGo.',
     );
     res.json({ booking: manageView(booking, booking.pitch, booking.pitch.venue) });
+  }),
+);
+
+// POST /api/manage/bookings/:bookingId/cancel  { reason }   (owners only, flow 2 step 5)
+// The owner must cancel (e.g. broken lights). The reason is required and sent to
+// the player at once. The player gets NO strike. The slot is free again.
+router.post(
+  '/bookings/:bookingId/cancel',
+  requireRole('OWNER'),
+  asyncHandler(async (req, res) => {
+    const id = v.requireId(req.params.bookingId, 'Booking');
+    const reason = v.requireText((req.body || {}).reason, 'Reason', { min: 3, max: 200 });
+
+    // Only bookings at THIS owner's venues (ownership is in the query); others → 404.
+    const booking = await prisma.booking.findFirst({
+      where: { id, pitch: { venue: { ownerId: req.user.id } } },
+      include: { player: true, pitch: { include: { venue: true } } },
+    });
+    if (!booking) throw new HttpError(404, 'Booking not found.');
+    if (booking.status === 'PENDING') throw new HttpError(409, 'This is a request: use Decline instead.');
+    if (booking.status !== 'CONFIRMED') throw new HttpError(409, 'This booking is already cancelled or finished.');
+    if (booking.startsAt <= new Date()) throw new HttpError(422, 'This game has already started, so it can no longer be cancelled.');
+
+    // Only if it is STILL confirmed (e.g. the player didn't cancel a second ago).
+    const { count } = await prisma.booking.updateMany({
+      where: { id, status: 'CONFIRMED' },
+      data: { status: 'CANCELLED', activeSlot: null, cancelledAt: new Date(), cancelledById: req.user.id, cancelReason: reason },
+    });
+    if (count === 0) throw new HttpError(409, 'This booking is already cancelled or finished.');
+
+    if (booking.player) await emailPlayerOwnerCancelled(booking, reason); // walk-ins have no email
+    const updated = await prisma.booking.findUnique({
+      where: { id },
+      include: { player: playerSelect, pitch: { include: { venue: true } } },
+    });
+    res.json({ booking: manageView(updated, updated.pitch, updated.pitch.venue) });
   }),
 );
 

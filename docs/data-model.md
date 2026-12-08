@@ -17,7 +17,7 @@ The real source is [`backend/prisma/schema.prisma`](../backend/prisma/schema.pri
 | **VenueStaff** | Connects a STAFF user to the venue they work at. | Venue + User |
 | **OpeningHours** | When a venue is open, one row per day of the week (e.g. Monday 16–24). | Venue |
 | **Pitch** | One football pitch inside a venue, with its normal price and optional evening (peak) price. | Venue, has Bookings, RecurringBookings, SlotBlocks |
-| **Booking** | One reserved hour on one pitch. Saves the price at the moment of booking. Status: PENDING, CONFIRMED, CANCELLED, PLAYED, NO_SHOW. `activeSlot` ("pitchId:startTime", unique) stops double bookings; it is emptied when a booking is cancelled. | Pitch, player (User, empty for walk-ins), creator (User), maybe a RecurringBooking |
+| **Booking** | One reserved hour on one pitch. Saves the price at the moment of booking. Status: PENDING, CONFIRMED, CANCELLED, PLAYED, NO_SHOW. `activeSlot` ("pitchId:startTime", unique) stops double bookings; it is emptied when a booking is cancelled. `reminderSentAt` / `comingAt`: the 3-hour reminder and the player's "We're coming" (flow 2). | Pitch, player (User, empty for walk-ins), creator (User), maybe a RecurringBooking |
 | **RecurringBooking** | A team that plays every week at the same time ("every Tuesday 20:00"). | Pitch, creates Bookings |
 | **SlotBlock** | Time the owner closed a pitch (maintenance, tournament). | Pitch |
 | **Setting** | A website setting the admin changes at `/admin`, e.g. the Claude API key (`ANTHROPIC_API_KEY`). One row per setting. | — |
@@ -138,6 +138,8 @@ Table Booking {
   cancelledById int
   cancelReason varchar
   recurringId int [ref: > RecurringBooking.id]
+  reminderSentAt datetime
+  comingAt datetime
   createdAt datetime
   activeSlot varchar [unique, note: 'pitchId:startsAt, empty when cancelled']
 }

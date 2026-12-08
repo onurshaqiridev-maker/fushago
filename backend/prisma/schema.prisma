@@ -167,6 +167,8 @@ model Booking {
   cancelledById Int?
   cancelReason  String?       // required when the owner cancels (flow 2, step 5)
   recurringId   Int?          // set if created from a weekly booking
+  reminderSentAt DateTime?    // flow 2, step 1: the 3-hours-before reminder email was sent
+  comingAt       DateTime?    // flow 2, step 1: the player tapped "We're coming"
   createdAt     DateTime      @default(now())
 
   // "pitchId:startTime" while the booking is PENDING or CONFIRMED, empty otherwise.

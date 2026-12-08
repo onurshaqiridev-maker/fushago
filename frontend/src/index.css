@@ -761,3 +761,31 @@ select:focus,
 .key-status .muted {
   margin: 0;
 }
+
+/* Flow 2: "Cancel this booking?" box on the booking page */
+.cancel-box p {
+  margin: 6px 0 10px;
+}
+
+/* Flow 2: owner's "Cancel" box and the "Coming" mark in the day list */
+.owner-cancel {
+  grid-column: 1 / -1;
+}
+
+.timeline .request-actions {
+  align-items: center;
+}
+
+.owner-cancel label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.coming {
+  color: var(--pitch-green);
+  font-weight: 600;
+}

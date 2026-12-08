@@ -79,22 +79,72 @@ export default function ManageBookings() {
           ) : (
             <ul className="timeline">
               {venue.bookings.map((b) => (
-                <li key={b.id}>
-                  <strong className="timeline-time">{formatTime(b.startsAt)}</strong>
-                  <div>
-                    <div>{b.player.name} · {b.pitch.name}</div>
-                    <div className="muted">
-                      {b.player.phone && <a href={`tel:${b.player.phone}`}>{b.player.phone}</a>} · {euro(b.priceCents)}
-                    </div>
-                  </div>
-                  <StatusBadge status={b.status} />
-                </li>
+                <BookingItem key={b.id} booking={b} canCancel={user.role === 'OWNER'} onCancelled={load} />
               ))}
             </ul>
           )}
         </section>
       ))}
     </>
+  );
+}
+
+// One booking of the day. Owners can cancel a confirmed booking with a reason
+// (flow 2, step 5): the player is emailed at once and gets no strike.
+function BookingItem({ booking: b, canCancel, onCancelled }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const cancellable = canCancel && b.status === 'CONFIRMED' && new Date(b.startsAt) > Date.now();
+
+  async function cancel(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/manage/bookings/${b.id}/cancel`, { method: 'POST', body: { reason: reason.trim() } });
+      await onCancelled(); // reload the list
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li>
+      <strong className="timeline-time">{formatTime(b.startsAt)}</strong>
+      <div>
+        <div>{b.player.name} · {b.pitch.name}</div>
+        <div className="muted">
+          {b.player.phone && <a href={`tel:${b.player.phone}`}>{b.player.phone}</a>} · {euro(b.priceCents)}
+        </div>
+        {b.comingAt && b.status === 'CONFIRMED' && <div className="coming">✅ Coming</div>}
+        {b.status === 'CANCELLED' && b.cancelReason && <div className="muted">{b.cancelReason}</div>}
+      </div>
+      <div className="request-actions">
+        <StatusBadge status={b.status} />
+        {cancellable && !open && (
+          <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>Cancel</button>
+        )}
+      </div>
+
+      {open && (
+        <form className="owner-cancel" onSubmit={cancel}>
+          <label>
+            Reason for the player (required)
+            <input value={reason} required minLength={3} maxLength={200} placeholder="e.g. Broken lights"
+              onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <p className="muted">The player gets an email right away and no strike. The slot becomes free.</p>
+          <div className="request-actions">
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Cancelling…' : 'Cancel booking'}</button>
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setOpen(false)}>Back</button>
+          </div>
+          <ErrorMessage>{error}</ErrorMessage>
+        </form>
+      )}
+    </li>
   );
 }
 
