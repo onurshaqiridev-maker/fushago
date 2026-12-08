@@ -5,7 +5,7 @@
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
 
   // 1. Once, when the codespace is made: install, create the database and the admin.
-  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postCreateCommand": "node scripts/setup.js",
   // Wait for step 1 before opening the editor, so ADMIN-LOGIN.md exists.
   "waitFor": "postCreateCommand",
   // 2. Every time you open it: start the back end and the website.

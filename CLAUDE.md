@@ -11,7 +11,11 @@
 ```
 fushago/
 ├── CLAUDE.md               ← this file
-├── .devcontainer/          ← GitHub Codespaces: setup.sh (install, .env, database, ADMIN-LOGIN.md), start.sh
+├── scripts/
+│   ├── setup.js            ← install, make backend/.env, database, admin, ADMIN-LOGIN.md (safe to re-run)
+│   └── dev.js              ← setup + start back end and website + open /admin
+├── .vscode/tasks.json      ← VS Code runs scripts/dev.js by itself when the folder opens
+├── .devcontainer/          ← GitHub Codespaces: runs scripts/setup.js, then start.sh
 ├── docs/                   ← business, brand, rules, stack, data model (read first)
 │   └── brand/              ← logo files
 ├── frontend/               ← React app (the website)
@@ -44,9 +48,11 @@ fushago/
 ```
 
 ## Commands
-In the browser: GitHub → Code → Codespaces → Create codespace (everything installs and starts by itself).
+Easiest: open the folder in VS Code (Node.js 22 installed) and click "Allow" when it asks to run tasks.
+Everything installs and starts by itself; the admin login is in ADMIN-LOGIN.md. Same as: `node scripts/dev.js`.
+In the browser: GitHub → Code → Codespaces → Create codespace.
 
-On a computer, first time (once):
+By hand, first time (once):
 ```bash
 cd backend && npm install && cp .env.example .env    # then fill ADMIN_PASSWORD + SESSION_SECRET in .env
 npx prisma migrate dev && npm run seed                 # seed also creates the admin

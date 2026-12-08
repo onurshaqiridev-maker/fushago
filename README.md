@@ -28,8 +28,13 @@ FushaGo is a mobile-first web app for players and pitch owners in Kosovo and Nor
 Click the button, then **Create codespace**. After about 2 minutes the website opens in a new tab,
 and the file `ADMIN-LOGIN.md` shows the admin email and password for `/admin`.
 
-## Run it on your computer
-Needs Node.js 22+.
+## Run it on your computer with VS Code (no typing)
+1. Install **Node.js 22 LTS** from [nodejs.org](https://nodejs.org) and restart VS Code.
+2. Open the `fushago` folder in VS Code. Click **Yes, I trust the authors**, then **Allow** when VS Code asks to run tasks.
+3. Wait 1–3 minutes. The website opens at http://localhost:5173/admin and the login is in `ADMIN-LOGIN.md`.
+
+## Run it by hand
+Needs Node.js 22+. Or simply: `node scripts/dev.js`
 
 ```bash
 cd backend && npm install && cp .env.example .env

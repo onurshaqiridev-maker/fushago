@@ -1,0 +1,30 @@
+// Starts FushaGo on your computer: runs the setup, then the back end and the website,
+// and opens http://localhost:5173/admin in your browser.
+// VS Code runs this by itself when you open the folder (see .vscode/tasks.json).
+// You can also run it yourself with:  node scripts/dev.js
+// To stop FushaGo: close VS Code, or click in this terminal and press Ctrl+C.
+const { spawn } = require('child_process');
+const path = require('path');
+const { setup } = require('./setup');
+
+const ROOT = path.join(__dirname, '..');
+
+setup();
+
+// Start a long-running program (like "npm run dev") and show its output here.
+function start(args, folder) {
+  return spawn('npm', args, { cwd: path.join(ROOT, folder), stdio: 'inherit', shell: true });
+}
+
+console.log('⚽ Starting the back end (port 3001) and the website (port 5173)...\n');
+const backend = start(['run', 'dev'], 'backend');
+const website = start(['run', 'dev', '--', '--open', '/admin'], 'frontend');
+
+// When this program stops, stop both servers too.
+function stopAll() {
+  backend.kill();
+  website.kill();
+  process.exit(0);
+}
+process.on('SIGINT', stopAll);
+process.on('SIGTERM', stopAll);
