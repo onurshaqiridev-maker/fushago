@@ -39,7 +39,7 @@ export default function SignIn() {
   return (
     <div className="card form-card">
       <h1>Sign in</h1>
-      {next && <p className="muted">Sign in to book your slot.</p>}
+      {next && <p className="muted">{next.startsWith('/admin') ? 'Sign in with the admin account.' : 'Sign in to book your slot.'}</p>}
 
       <form onSubmit={handleSubmit} noValidate>
         <label>

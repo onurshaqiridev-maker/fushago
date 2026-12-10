@@ -20,6 +20,19 @@ describe('requests without sign-in are rejected', () => {
     ['get', '/api/manage/requests'],
     ['post', '/api/manage/bookings/1/approve'],
     ['post', '/api/manage/bookings/1/decline'],
+    ['get', '/api/admin/settings'],
+    ['put', '/api/admin/settings/claude-key'],
+    ['get', '/api/admin/venues'],
+    ['post', '/api/admin/venues/1/approve'],
+    ['get', '/api/owner/venues'],
+    ['post', '/api/owner/venues'],
+    ['put', '/api/owner/venues/1/hours'],
+    ['post', '/api/owner/pitches/1/recurring'],
+    ['post', '/api/owner/pitches/1/blocks'],
+    ['post', '/api/manage/bookings/1/played'],
+    ['post', '/api/manage/bookings/1/no-show'],
+    ['post', '/api/bookings/1/cancel'],
+    ['post', '/api/manage/bookings/1/cancel'],
     ['get', '/api/some-new-route'], // protected by default, even if it doesn't exist yet
   ];
 

@@ -32,6 +32,9 @@ function Landing() {
           <Link className="btn btn-lime cta" to="/find">
             Find a pitch ⚽
           </Link>
+          <p className="owner-link">
+            Own a pitch venue? <Link to="/owner/signup">Add it to FushaGo, 3 months free</Link>
+          </p>
         </div>
         <PitchArt />
       </section>

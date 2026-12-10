@@ -9,6 +9,7 @@ const { oneAtATime } = require('../lib/queue');
 const { playerNeedsApproval } = require('../lib/strikes');
 const { sendEmail } = require('../lib/mailer');
 const { bookingInclude, bookingView } = require('../lib/booking-view');
+const { emailOwnerPlayerCancelled, emailPlayerCancelled } = require('../lib/flow2-emails');
 const rules = require('../lib/rules');
 const v = require('../lib/validate');
 
@@ -135,6 +136,87 @@ router.get(
     });
     if (!booking) throw new HttpError(404, 'Booking not found.');
     res.json({ booking: bookingView(booking) });
+  }),
+);
+
+// Loads one of the signed-in player's OWN bookings (the playerId check is in the query).
+// Someone else's booking → 404, so we don't reveal that it exists.
+async function findMyBooking(req) {
+  const id = v.requireId(req.params.bookingId, 'Booking');
+  const booking = await prisma.booking.findFirst({
+    where: { id, playerId: req.user.id },
+    // venue owner: so we can tell them about a cancellation (flow 2, step 4)
+    include: { player: true, pitch: { include: { venue: { include: { owner: true } } } } },
+  });
+  if (!booking) throw new HttpError(404, 'Booking not found.');
+  return booking;
+}
+
+// POST /api/bookings/:bookingId/cancel   (flow 2, steps 2–4)
+// - 6 or more hours before the start → free.
+// - Less than 6 hours before → still allowed, but ½ strike (rule 5).
+// - Withdrawing a request the venue has not approved yet (PENDING) never gives a strike.
+// Either way the slot is free again at once, and the owner gets an email.
+router.post(
+  '/:bookingId/cancel',
+  asyncHandler(async (req, res) => {
+    const booking = await findMyBooking(req);
+    const now = new Date();
+
+    if (!rules.ACTIVE_STATUSES.includes(booking.status)) {
+      throw new HttpError(409, 'This booking is already cancelled or finished.');
+    }
+    if (booking.startsAt <= now) {
+      throw new HttpError(422, 'This game has already started, so it can no longer be cancelled.');
+    }
+
+    const late = booking.status === 'CONFIRMED' && rules.isLateCancel(booking.startsAt, now);
+
+    // One transaction: the cancellation and the strike are saved together, or not at all.
+    await prisma.$transaction(async (tx) => {
+      // Only if it is STILL active: a double click can't cancel twice (or give 2 strikes).
+      const { count } = await tx.booking.updateMany({
+        where: { id: booking.id, status: { in: rules.ACTIVE_STATUSES } },
+        data: {
+          status: 'CANCELLED',
+          activeSlot: null, // the slot is free again at once (rule 2)
+          cancelledAt: now,
+          cancelledById: req.user.id,
+          cancelReason: 'Cancelled by the player.',
+        },
+      });
+      if (count === 0) throw new HttpError(409, 'This booking is already cancelled or finished.');
+
+      if (late) {
+        await tx.strike.create({
+          data: { playerId: req.user.id, bookingId: booking.id, reason: 'LATE_CANCEL', points: rules.LATE_CANCEL_POINTS },
+        });
+      }
+    });
+
+    await emailPlayerCancelled(booking, { late });
+    await emailOwnerPlayerCancelled(booking, { late });
+
+    const updated = await prisma.booking.findUnique({ where: { id: booking.id }, include: bookingInclude });
+    res.json({ booking: bookingView(updated), strike: late ? rules.LATE_CANCEL_POINTS : 0 });
+  }),
+);
+
+// POST /api/bookings/:bookingId/coming   (flow 2, step 1: "We're coming")
+// Tells the venue the team will come. Only for confirmed games that haven't started.
+router.post(
+  '/:bookingId/coming',
+  asyncHandler(async (req, res) => {
+    const booking = await findMyBooking(req);
+    if (booking.status !== 'CONFIRMED') throw new HttpError(409, 'Only confirmed bookings can be confirmed.');
+    if (booking.startsAt <= new Date()) throw new HttpError(422, 'This game has already started.');
+
+    const updated = await prisma.booking.update({
+      where: { id: booking.id },
+      data: { comingAt: booking.comingAt || new Date() }, // a second tap changes nothing
+      include: bookingInclude,
+    });
+    res.json({ booking: bookingView(updated) });
   }),
 );
 

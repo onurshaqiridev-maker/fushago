@@ -28,6 +28,11 @@ FushaGo is a mobile-first web app for players and pitch owners in Kosovo and Nor
 - **Flow 1 — player books a pitch:** choose a city and date → venue → free 1-hour slot → summary → confirm → share in WhatsApp. The owner and staff see the booking. Details: [docs/flow-1.md](docs/flow-1.md).
 - **Booking requests (rule 7):** players with 2 strikes send *requests*; the venue owner gets an email and **approves or declines** them under "Requests waiting" on the Venue bookings page. Requests can be made until 2 hours before the start (later slots are grey for these players); the owner must answer by 1 hour before, otherwise the request is declined automatically (no strike for the player).
 
+## Run it with VS Code (no typing)
+1. Install **Node.js 22 LTS** from [nodejs.org](https://nodejs.org) and restart VS Code.
+2. Open the `fushago` folder in VS Code. Click **Yes, I trust the authors**, then **Allow** when VS Code asks to run tasks.
+3. Wait 1–3 minutes. The website opens at http://localhost:5173/admin; the admin login is in `ADMIN-LOGIN.md`.
+
 ## Run it
 Needs Node.js 22+.
 

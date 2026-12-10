@@ -11,6 +11,8 @@ const auth = require('./routes/auth');
 const venueRoutes = require('./routes/venues');
 const bookingRoutes = require('./routes/bookings');
 const manageRoutes = require('./routes/manage');
+const adminRoutes = require('./routes/admin');
+const ownerRoutes = require('./routes/owner');
 
 const app = express();
 
@@ -44,7 +46,7 @@ app.use('/api', (req, res, next) => {
 app.use('/api', loadUser);
 
 // ---------- 1. Public routes: listed one by one ----------
-app.use('/api/auth', auth.publicRouter); // register, login, verify-email
+app.use('/api/auth', auth.publicRouter); // register, register-owner, login, verify-email
 app.use('/api', venueRoutes); // cities, venues, slots (visitors may browse)
 
 // ---------- 2. Everything below needs a signed-in user ----------
@@ -54,6 +56,19 @@ app.use('/api', requireAuth);
 app.use('/api/auth', auth.privateRouter); // me, logout, resend-verification
 app.use('/api/bookings', requireRole('PLAYER'), bookingRoutes);
 app.use('/api/manage', requireRole('OWNER', 'STAFF', 'ADMIN'), manageRoutes);
+app.use('/api/owner', requireRole('OWNER'), ownerRoutes); // set up venues, pitches, hours, weekly bookings, blocks
+app.use('/api/admin', requireRole('ADMIN'), adminRoutes); // Settings (Claude API key), approve venues
+
+// While developing: someone opened the back end (port 3001) in the browser by
+// mistake. It has no pages, so send them to the same page on the website (5173).
+if (!config.isProduction && !config.isTest) {
+  app.get(/^\/(?!api\/).*/, (req, res) => {
+    const host = req.get('x-forwarded-host') || req.get('host'); // e.g. localhost:3001
+    const websiteHost = host.replace(':3001', ':5173').replace('-3001.', '-5173.');
+    const protocol = req.get('x-forwarded-proto') || req.protocol;
+    res.redirect(`${protocol}://${websiteHost}${req.originalUrl}`);
+  });
+}
 
 // Unknown address
 app.use((req, res, next) => next(new HttpError(404, 'Not found.')));

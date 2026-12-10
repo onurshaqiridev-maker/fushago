@@ -1,5 +1,6 @@
 // Flow 1, step 4: sign up with name, email, phone number and password.
-// Every new account is a player. The back end checks everything again.
+// /signup creates a player; /owner/signup (flow 3, step 1) creates a venue owner.
+// The back end decides the role from the address, never from the form.
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../auth.jsx';
@@ -20,7 +21,7 @@ function validate({ name, email, phone, password }) {
   return errors;
 }
 
-export default function SignUp() {
+export default function SignUp({ owner = false }) {
   const { user, signUp } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -46,8 +47,8 @@ export default function SignUp() {
 
     setSubmitting(true);
     try {
-      await signUp({ ...form, name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() });
-      navigate(next || '/find', { replace: true });
+      await signUp({ ...form, name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() }, { owner });
+      navigate(owner ? '/owner/venues' : next || '/find', { replace: true });
     } catch (err) {
       setError(err.message);
       setSubmitting(false);
@@ -56,8 +57,12 @@ export default function SignUp() {
 
   return (
     <div className="card form-card">
-      <h1>Create your account</h1>
-      <p className="muted">Free for players. We'll send you an email to confirm.</p>
+      <h1>{owner ? 'Add your venue to FushaGo' : 'Create your account'}</h1>
+      <p className="muted">
+        {owner
+          ? 'Step 1: your owner account. Then you add your venue, pitches and prices. 3 months free after approval.'
+          : "Free for players. We'll send you an email to confirm."}
+      </p>
 
       <form onSubmit={handleSubmit} noValidate>
         <Field label="Name" error={fieldErrors.name}>
@@ -82,6 +87,9 @@ export default function SignUp() {
 
       <p className="form-footer">
         Already have an account? <Link to={next ? `/signin?next=${encodeURIComponent(next)}` : '/signin'}>Sign in</Link>
+      </p>
+      <p className="form-footer">
+        {owner ? <Link to="/signup">I want to book a pitch (player)</Link> : <Link to="/owner/signup">Own a pitch venue? Sign up as an owner</Link>}
       </p>
     </div>
   );

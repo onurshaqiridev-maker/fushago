@@ -167,6 +167,8 @@ model Booking {
   cancelledById Int?
   cancelReason  String?       // required when the owner cancels (flow 2, step 5)
   recurringId   Int?          // set if created from a weekly booking
+  reminderSentAt DateTime?    // flow 2, step 1: the 3-hours-before reminder email was sent
+  comingAt       DateTime?    // flow 2, step 1: the player tapped "We're coming"
   createdAt     DateTime      @default(now())
 
   // "pitchId:startTime" while the booking is PENDING or CONFIRMED, empty otherwise.
@@ -222,4 +224,12 @@ model Strike {
 
   player  User    @relation(fields: [playerId], references: [id], onDelete: Cascade)
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+// Website settings the admin changes in Admin → Settings (/admin), e.g. the Claude API key.
+// One row per setting: key = its name, value = its value.
+model Setting {
+  key       String   @id // e.g. "ANTHROPIC_API_KEY"
+  value     String
+  updatedAt DateTime @updatedAt
 }
