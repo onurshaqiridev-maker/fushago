@@ -8,7 +8,7 @@
 const prisma = require('../db');
 const { REQUEST_ANSWER_HOURS_BEFORE } = require('./rules');
 const { HOUR_MS } = require('./time');
-const { emailRequestAnswer } = require('./request-emails');
+const { emailRequestExpired } = require('./emails');
 
 const REASON = 'The venue did not answer the request in time (by 1 hour before the start).';
 const CHECK_EVERY_MS = 60 * 1000; // once a minute
@@ -32,12 +32,7 @@ async function declineExpiredRequests(now = new Date()) {
     if (count === 0) continue;
 
     declined += 1;
-    await emailRequestAnswer(
-      booking,
-      'declined',
-      `${booking.pitch.venue.name} did not answer your booking request in time, so it was cancelled.\n` +
-        'This does not count as a strike. You can book another time on FushaGo.',
-    );
+    await emailRequestExpired(booking);
   }
   return declined;
 }

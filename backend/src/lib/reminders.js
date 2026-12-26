@@ -4,7 +4,7 @@
 const prisma = require('../db');
 const { REMINDER_HOURS_BEFORE, reminderTime } = require('./rules');
 const { HOUR_MS } = require('./time');
-const { emailReminder } = require('./flow2-emails');
+const { emailReminder } = require('./emails');
 
 const CHECK_EVERY_MS = 60 * 1000; // once a minute
 

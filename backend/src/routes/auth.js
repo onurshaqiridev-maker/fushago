@@ -6,7 +6,7 @@ const prisma = require('../db');
 const config = require('../config');
 const { HttpError, asyncHandler } = require('../lib/errors');
 const { newToken, hashToken } = require('../lib/tokens');
-const { sendEmail } = require('../lib/mailer');
+const { emailWelcome } = require('../lib/emails');
 const { DAY_MS } = require('../lib/time');
 const v = require('../lib/validate');
 const { startSession, endSession, publicUser } = require('../middleware/auth');
@@ -40,11 +40,7 @@ async function sendVerificationEmail(user) {
     },
   });
   const link = `${config.frontendUrl}/verify-email?token=${token}`;
-  await sendEmail({
-    to: user.email,
-    subject: 'Confirm your email for FushaGo',
-    text: `Hi ${user.name},\n\nConfirm your email to start booking pitches:\n${link}\n\nThe link works for ${VERIFY_LINK_DAYS} days.`,
-  });
+  await emailWelcome(user, link, VERIFY_LINK_DAYS);
 }
 
 // ---------- Public routes (no sign-in needed) ----------

@@ -8,6 +8,7 @@ const { todayLocal, addDays, isValidDateString } = require('../lib/time');
 const { bookableVenueWhere, MAX_DAYS_AHEAD } = require('../lib/rules');
 const { slotsForVenue } = require('../lib/slots');
 const { playerNeedsApproval } = require('../lib/strikes');
+const { photoPath, photoView } = require('../lib/photo-storage');
 const v = require('../lib/validate');
 
 const router = express.Router();
@@ -26,6 +27,7 @@ function requireBrowseDate(value) {
 const venueInclude = {
   pitches: { orderBy: { id: 'asc' } },
   openingHours: true,
+  photos: { orderBy: { id: 'asc' } },
 };
 
 // GET /api/cities  → ["Prishtinë", "Tetovë"]
@@ -70,6 +72,7 @@ router.get(
         address: venue.address,
         pitchCount: pitches.length,
         freeSlots,
+        photo: venue.photos[0] ? photoView(venue.photos[0]).url : null, // the first photo is the cover
       });
     }
     res.json({ date, needsApproval, venues: result });
@@ -101,10 +104,22 @@ router.get(
         address: venue.address,
         phone: venue.phone,
         description: venue.description,
+        photos: venue.photos.map(photoView),
       },
       pitches: await slotsForVenue(venue, date, new Date(), { needsApproval }),
     });
   }),
 );
+
+// GET /api/photos/:fileName  → a venue photo
+// A photo never changes (a new one gets a new name), so browsers may keep it for 30 days.
+router.get('/photos/:fileName', (req, res, next) => {
+  const file = photoPath(req.params.fileName);
+  if (!file) return next(new HttpError(404, 'Photo not found.'));
+  res.set('X-Content-Type-Options', 'nosniff'); // always treat it as a picture
+  res.sendFile(file, { maxAge: '30d', immutable: true }, (error) => {
+    if (error && !res.headersSent) next(new HttpError(404, 'Photo not found.'));
+  });
+});
 
 module.exports = router;

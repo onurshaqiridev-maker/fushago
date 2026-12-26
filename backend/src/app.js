@@ -13,12 +13,15 @@ const bookingRoutes = require('./routes/bookings');
 const manageRoutes = require('./routes/manage');
 const adminRoutes = require('./routes/admin');
 const ownerRoutes = require('./routes/owner');
+const aiRoutes = require('./routes/ai');
 
 const app = express();
 
 // Only our own website may call the API from a browser, with cookies.
 app.use(cors({ origin: config.frontendUrl, credentials: true }));
-app.use(express.json({ limit: '20kb' })); // read JSON bodies (small ones only)
+// Read JSON bodies. Only the venue-photo address may receive a big one (a photo as text).
+app.use(/^\/api\/owner\/venues\/\d+\/photos$/, express.json({ limit: '1500kb' }));
+app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser()); // read cookies into req.cookies
 
 // Health check: answers "ok" if the server runs and the database answers.
@@ -47,7 +50,7 @@ app.use('/api', loadUser);
 
 // ---------- 1. Public routes: listed one by one ----------
 app.use('/api/auth', auth.publicRouter); // register, register-owner, login, verify-email
-app.use('/api', venueRoutes); // cities, venues, slots (visitors may browse)
+app.use('/api', venueRoutes); // cities, venues, slots, photos (visitors may browse)
 
 // ---------- 2. Everything below needs a signed-in user ----------
 // New routes added after this line are protected automatically.
@@ -55,8 +58,9 @@ app.use('/api', requireAuth);
 
 app.use('/api/auth', auth.privateRouter); // me, logout, resend-verification
 app.use('/api/bookings', requireRole('PLAYER'), bookingRoutes);
+app.use('/api/ai', requireRole('PLAYER'), aiRoutes); // "Describe your game"
 app.use('/api/manage', requireRole('OWNER', 'STAFF', 'ADMIN'), manageRoutes);
-app.use('/api/owner', requireRole('OWNER'), ownerRoutes); // set up venues, pitches, hours, weekly bookings, blocks
+app.use('/api/owner', requireRole('OWNER'), ownerRoutes); // set up venues, photos, pitches, hours, weekly bookings, blocks
 app.use('/api/admin', requireRole('ADMIN'), adminRoutes); // Settings (Claude API key), approve venues
 
 // While developing: someone opened the back end (port 3001) in the browser by

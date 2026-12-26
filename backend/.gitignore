@@ -3,3 +3,5 @@ node_modules
 # SQLite database files stay out of git
 *.db
 *.db-journal
+# Venue photos uploaded by owners
+uploads/

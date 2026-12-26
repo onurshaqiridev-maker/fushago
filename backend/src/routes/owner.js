@@ -7,14 +7,18 @@ const { HttpError, asyncHandler } = require('../lib/errors');
 const { localToUtc, localParts, addDays } = require('../lib/time');
 const { ACTIVE_STATUSES } = require('../lib/rules');
 const { generateRecurringBookings } = require('../lib/recurring');
+const { savePhoto, deletePhoto, photoView } = require('../lib/photo-storage');
 const v = require('../lib/validate');
 
 const router = express.Router();
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+const MAX_PHOTOS = 4;
+
 // Everything the owner's venue page shows.
 const venueInclude = {
+  photos: { orderBy: { id: 'asc' } },
   openingHours: { orderBy: { dayOfWeek: 'asc' } },
   pitches: {
     orderBy: { id: 'asc' },
@@ -47,6 +51,7 @@ function venueView(venue) {
   const now = new Date();
   return {
     ...venue,
+    photos: venue.photos.map(photoView),
     pitches: venue.pitches.map((p) => ({ ...p, blocks: p.blocks.filter((b) => b.endsAt > now) })),
   };
 }
@@ -109,6 +114,34 @@ router.put(
       include: venueInclude,
     });
     res.json({ venue: venueView(updated) });
+  }),
+);
+
+// ---------- Photos (flow 3, step 1) ----------
+
+// POST /api/owner/venues/:venueId/photos  { image: "data:image/webp;base64,…" }
+// The first photo is the cover that players see in the list. At most 4 per venue.
+router.post(
+  '/venues/:venueId/photos',
+  asyncHandler(async (req, res) => {
+    const venue = await findMyVenue(v.requireId(req.params.venueId, 'Venue'), req.user, { photos: true });
+    if (venue.photos.length >= MAX_PHOTOS) throw new HttpError(422, `A venue can have ${MAX_PHOTOS} photos. Delete one first.`);
+    const fileName = await savePhoto((req.body || {}).image);
+    const photo = await prisma.venuePhoto.create({ data: { venueId: venue.id, fileName } });
+    res.status(201).json({ photo: photoView(photo) });
+  }),
+);
+
+// DELETE /api/owner/photos/:photoId
+router.delete(
+  '/photos/:photoId',
+  asyncHandler(async (req, res) => {
+    const id = v.requireId(req.params.photoId, 'Photo');
+    const photo = await prisma.venuePhoto.findFirst({ where: { id, venue: { ownerId: req.user.id } } });
+    if (!photo) throw new HttpError(404, 'Photo not found.');
+    await prisma.venuePhoto.delete({ where: { id } });
+    await deletePhoto(photo.fileName);
+    res.status(204).end();
   }),
 );
 

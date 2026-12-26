@@ -1,26 +1,34 @@
 // Shared set-up for the automated tests.
-// The tests use their OWN database file (prisma/test.db), emptied at the start,
-// so they never touch your development data.
+// Every test file gets its OWN empty database and photo folder, so the tests never
+// touch your development data, and the files can run at the same time (faster).
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execSync } = require('child_process');
 
-process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL = 'file:./test.db';
-process.env.AUTH_RATE_LIMIT = '1000'; // the tests sign in many times
-
-// Start every test file with a fresh, empty test database built from the migrations.
-// (Only prisma/test.db is deleted — never your development database.)
 const backendDir = path.join(__dirname, '..');
-for (const file of ['test.db', 'test.db-journal']) {
-  fs.rmSync(path.join(backendDir, 'prisma', file), { force: true });
-}
+const databaseName = `test-${process.pid}.db`; // e.g. backend/prisma/test-1234.db
+const uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fushago-photos-'));
+
+process.env.NODE_ENV = 'test'; // nothing is really emailed, and the AI is a fake
+process.env.DATABASE_URL = `file:./${databaseName}`;
+process.env.UPLOADS_DIR = uploadsDir;
+process.env.AUTH_RATE_LIMIT = '1000'; // the tests sign in many times
+process.env.MAIL_TEST_TO = '';
+process.env.ANTHROPIC_API_KEY = ''; // never use a real key from .env in tests
+
+// Builds the empty test database from the migrations; deletes it when the tests end.
 execSync('npx prisma migrate deploy', { cwd: backendDir, env: process.env, stdio: 'ignore' });
+process.on('exit', () => {
+  for (const file of [databaseName, `${databaseName}-journal`]) fs.rmSync(path.join(backendDir, 'prisma', file), { force: true });
+  fs.rmSync(uploadsDir, { recursive: true, force: true });
+});
 
 const bcrypt = require('bcryptjs');
 const request = require('supertest');
 const app = require('../src/app');
 const prisma = require('../src/db');
+const { setAiForTests } = require('../src/lib/ai');
 const { todayLocal, addDays, localToUtc } = require('../src/lib/time');
 
 const PASSWORD = 'Password123!';
@@ -74,4 +82,44 @@ function slot(daysAhead, hour) {
   return localToUtc(addDays(todayLocal(), daysAhead), hour);
 }
 
-module.exports = { app, prisma, request, PASSWORD, createUser, createVenue, signIn, slot };
+// The smallest possible PNG picture (1 pixel), for photo tests.
+const PHOTO =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+// What the AI answers for "any time, anywhere". Change only what a test needs.
+function wish(changes = {}) {
+  return {
+    isAboutPlaying: true, city: 'ANY', dateFrom: todayLocal(), dateTo: addDays(todayLocal(), 14),
+    fromHour: 0, untilHour: 23, surface: 'ANY', maxPriceEuro: 0, ...changes,
+  };
+}
+
+// Puts a fake AI in place of Claude. `answer` = what it "understood", or an Error to throw.
+// `calls` remembers every question it got.
+function fakeAi(answer, { stop_reason = 'end_turn' } = {}) {
+  const calls = [];
+  const parse = async (question) => {
+    calls.push(question);
+    if (answer instanceof Error) throw answer;
+    return { stop_reason, parsed_output: answer };
+  };
+  setAiForTests({ beta: { messages: { parse } } });
+  return { calls };
+}
+
+// Every endpoint the app really has, e.g. ["GET /health", "POST /api/bookings", …].
+function listRoutes(stack = app._router.stack, prefix = '') {
+  return stack.flatMap((layer) => {
+    if (layer.route) {
+      const path = (prefix + layer.route.path).replace(/\/$/, '');
+      return Object.keys(layer.route.methods).map((method) => `${method.toUpperCase()} ${path}`);
+    }
+    if (layer.name !== 'router') return []; // a middleware, not a group of routes
+    const mountedAt = layer.regexp.source.replace('^', '').replace('\\/?(?=\\/|$)', '').replaceAll('\\/', '/');
+    return listRoutes(layer.handle.stack, prefix + mountedAt);
+  });
+}
+
+module.exports = {
+  app, prisma, request, PASSWORD, PHOTO, createUser, createVenue, signIn, slot, wish, fakeAi, listRoutes,
+};
