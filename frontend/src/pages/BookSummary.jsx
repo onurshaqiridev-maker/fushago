@@ -5,7 +5,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { euro, formatDate, formatDateTime, formatTime, localDateOf } from '../format.js';
-import { ErrorMessage, Loading } from '../components/Status.jsx';
+import { SummarySkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage } from '../components/Status.jsx';
 
 export default function BookSummary() {
   const [params] = useSearchParams();
@@ -58,7 +59,7 @@ export default function BookSummary() {
       </div>
     );
   }
-  if (!summary) return <Loading />;
+  if (!summary) return <SummarySkeleton />;
 
   const { venue, pitch, slot } = summary;
   const deadline = new Date(new Date(slot.startsAt).getTime() - 6 * 60 * 60 * 1000); // rule 5

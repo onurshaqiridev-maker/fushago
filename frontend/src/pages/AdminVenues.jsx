@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { formatDateTime } from '../format.js';
-import { ErrorMessage, Loading } from '../components/Status.jsx';
+import { BookingsSkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage } from '../components/Status.jsx';
+import VenuePhoto from '../components/VenuePhoto.jsx';
 
 const TABS = [
   { status: 'PENDING', label: 'Waiting' },
@@ -44,7 +46,7 @@ export default function AdminVenues() {
       </div>
 
       <ErrorMessage>{error}</ErrorMessage>
-      {!venues && !error && <Loading />}
+      {!venues && !error && <BookingsSkeleton />}
       {venues?.length === 0 && <p className="empty">No venues here.</p>}
 
       {venues?.map((venue) => <VenueItem key={venue.id} venue={venue} onChanged={load} />)}
@@ -74,6 +76,11 @@ function VenueItem({ venue, onChanged }) {
       <h2>{venue.name}</h2>
       <p className="muted">{venue.city} · {venue.address} · <a href={`tel:${venue.phone}`}>{venue.phone}</a></p>
       {venue.description && <p>{venue.description}</p>}
+      {venue.photos.length > 0 && (
+        <div className="photo-grid">
+          {venue.photos.map((p) => <VenuePhoto key={p.id} className="venue-photo" url={p.url} alt={`Photo of ${venue.name}`} />)}
+        </div>
+      )}
       <p>
         Owner: <strong>{venue.owner.name}</strong> · <a href={`mailto:${venue.owner.email}`}>{venue.owner.email}</a> · {venue.owner.phone}
       </p>

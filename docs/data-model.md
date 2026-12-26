@@ -5,7 +5,7 @@ The real source is [`backend/prisma/schema.prisma`](../backend/prisma/schema.pri
 
 ![FushaGo data model](data-model.png)
 
-*(The picture shows the first version; the `Session` table and the new fields below are not drawn in it yet. The Mermaid diagram further down is up to date.)*
+*(The picture shows the first version; the `Session`, `Setting` and `VenuePhoto` tables and the new fields below are not drawn in it yet. The Mermaid diagram further down is up to date.)*
 
 ## The models in plain words
 
@@ -14,6 +14,7 @@ The real source is [`backend/prisma/schema.prisma`](../backend/prisma/schema.pri
 | **User** | Anyone with an account. `role` says if they are a PLAYER, OWNER, STAFF or ADMIN. The password is stored only as a bcrypt hash. `emailVerifyTokenHash` is the (hashed) confirm-email link. | owns Venues, makes Bookings, gets Strikes, has Sessions |
 | **Session** | One signed-in browser. The cookie holds a random token; the database keeps only its SHA-256 hash. Deleting the row signs the user out. | User |
 | **Venue** | A sports centre. Starts as `PENDING` until an admin approves it; has a subscription status (TRIAL / ACTIVE / EXPIRED). | belongs to one owner (User), has Pitches, OpeningHours, Staff |
+| **VenuePhoto** | One photo of a venue. Only the file name; the picture is a file in `backend/uploads/`. At most 4 per venue, the first is the cover. | Venue |
 | **VenueStaff** | Connects a STAFF user to the venue they work at. | Venue + User |
 | **OpeningHours** | When a venue is open, one row per day of the week (e.g. Monday 16–24). | Venue |
 | **Pitch** | One football pitch inside a venue, with its normal price and optional evening (peak) price. | Venue, has Bookings, RecurringBookings, SlotBlocks |
@@ -47,6 +48,7 @@ erDiagram
     User ||--o{ VenueStaff : "works as"
     Venue ||--o{ VenueStaff : "has"
     Venue ||--o{ OpeningHours : "is open"
+    Venue ||--o{ VenuePhoto : "shows"
     Venue ||--|{ Pitch : "has"
     Pitch ||--o{ Booking : "is booked in"
     Pitch ||--o{ RecurringBooking : "has weekly"
@@ -96,6 +98,13 @@ Table Venue {
   status varchar [note: 'PENDING, APPROVED, SUSPENDED']
   subscriptionStatus varchar [note: 'TRIAL, ACTIVE, EXPIRED']
   trialEndsAt datetime
+  createdAt datetime
+}
+
+Table VenuePhoto {
+  id int [pk, increment]
+  venueId int [ref: > Venue.id]
+  fileName varchar [unique]
   createdAt datetime
 }
 

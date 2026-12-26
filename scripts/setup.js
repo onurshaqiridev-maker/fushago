@@ -61,6 +61,7 @@ function setup() {
       '   - **Email:** admin@fushago.test',
       '   - **Password:** Password123!',
       '3. On **Settings**, paste your Claude API key and click **Save key**.',
+      '4. Read the emails FushaGo sends: open **http://localhost:1080** (in Codespaces: PORTS → **1080**).',
       '',
       'This test account comes from backend/prisma/seed.js and only exists on this computer.',
       '',

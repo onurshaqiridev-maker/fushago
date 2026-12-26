@@ -132,14 +132,6 @@ body {
   box-shadow: 0 0 0 4px rgba(18, 161, 80, 0.25);
 }
 
-/* People who turn off animations in their settings get a still ball */
-@media (prefers-reduced-motion: reduce) {
-  .ball {
-    animation: none;
-    transform: translate(200px, 130px);
-  }
-}
-
 .badge {
   display: inline-block;
   background: var(--pitch-green);
@@ -889,4 +881,310 @@ select:focus,
 .timeline li > .alert {
   grid-column: 1 / -1;
   margin: 0;
+}
+
+/* ---------- Venue photos ---------- */
+.venue-thumb {
+  flex-shrink: 0;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.venue-card-text {
+  flex: 1;
+  min-width: 0; /* long names wrap instead of pushing the page wider */
+  overflow-wrap: anywhere;
+}
+
+.venue-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+
+.photo-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.photo-grid .btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+}
+
+.venue-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  border-radius: 10px;
+  background: rgba(11, 31, 23, 0.08);
+}
+
+/* No photo yet: a small green pitch with a centre line */
+.photo-empty {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, 0.8) 0 calc(50% + 1px), transparent 0),
+    radial-gradient(circle, transparent 12px, rgba(255, 255, 255, 0.8) 13px 14px, transparent 15px),
+    var(--pitch-green);
+}
+
+.venue-description {
+  margin-top: 8px;
+}
+
+.file-button {
+  position: relative;
+}
+
+.file-button.is-busy {
+  opacity: 0.5;
+}
+
+.file-button:focus-within {
+  outline: 3px solid var(--floodlight-lime);
+  outline-offset: 1px;
+}
+
+/* Only for screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- AI helper: "Describe your game" ---------- */
+.ask {
+  padding: 0;
+  border: 2px solid var(--floodlight-lime);
+}
+
+.ask-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: 400 16px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-toggle:focus-visible,
+.chip:focus-visible,
+.suggestion:focus-visible,
+.app-shell textarea:focus {
+  outline: 3px solid var(--floodlight-lime);
+  outline-offset: 1px;
+}
+
+.ask-toggle strong,
+.ask-toggle .muted,
+.suggestion strong,
+.suggestion .muted {
+  display: block;
+}
+
+.chevron {
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.ask-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.ask-panel,
+.ask > .skeleton {
+  padding: 0 20px 20px;
+}
+
+.ask textarea {
+  font: 400 16px var(--font-body);
+  padding: 11px 12px;
+  border: 1px solid rgba(11, 31, 23, 0.25);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--chalk);
+  color: var(--night-turf);
+  font: 400 14px var(--font-body);
+  cursor: pointer;
+}
+
+.understood {
+  margin: 16px 0 8px;
+}
+
+.suggestions {
+  display: grid;
+  gap: 8px;
+}
+
+.app-shell .suggestion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--chalk);
+  color: inherit;
+  text-decoration: none;
+}
+
+.suggestion:hover {
+  box-shadow: 0 0 0 2px var(--pitch-green);
+}
+
+.venue-card-text h2 {
+  margin-top: 0;
+}
+
+.app-shell textarea {
+  font-weight: 400;
+}
+
+/* A little space between a text and the buttons under it */
+p + .request-actions,
+p + .btn {
+  margin-top: 10px;
+}
+
+/* Phones: the status and buttons of a booking go under the name, not next to it */
+@media (max-width: 520px) {
+  .timeline li:not(.request) {
+    grid-template-columns: 56px 1fr;
+  }
+
+  .timeline li:not(.request) > :nth-child(n + 3) {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .timeline .request-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- Loading skeletons (components/Skeleton.jsx) ---------- */
+.bone {
+  display: block;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, rgba(11, 31, 23, 0.08) 25%, rgba(11, 31, 23, 0.03) 50%, rgba(11, 31, 23, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.slots .bone,
+.filters .bone,
+.summary .bone,
+.venue-card > .bone {
+  margin-bottom: 0;
+}
+
+.bone-spaced {
+  margin-top: 14px;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: 0 0; }
+}
+
+/* ---------- Short animations: something appears, opens or changes ---------- */
+@keyframes appear {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes open {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes pop {
+  from { transform: scale(0.85); }
+  60% { transform: scale(1.05); }
+}
+
+/* Appears: cards and lists. Each next card comes a moment later. */
+.container > .card,
+.container > .list > li,
+.suggestions > li {
+  animation: appear 0.25s ease-out backwards;
+}
+
+.list > li:nth-child(2) { animation-delay: 0.04s; }
+.list > li:nth-child(3) { animation-delay: 0.08s; }
+.list > li:nth-child(n + 4) { animation-delay: 0.12s; }
+
+/* Opens: boxes and messages */
+.ask-panel,
+.cancel-box,
+.owner-cancel,
+.request-decline,
+.alert {
+  animation: open 0.2s ease-out backwards;
+}
+
+/* Changes: a new status, a tapped button */
+.status {
+  animation: pop 0.25s ease-out;
+}
+
+.btn,
+.slot-free,
+.chip {
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.btn:active:not(:disabled),
+.slot-free:active,
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* People who ask for less motion on their phone or computer get no animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ball {
+    transform: translate(200px, 130px); /* the ball rests on the centre spot */
+  }
 }

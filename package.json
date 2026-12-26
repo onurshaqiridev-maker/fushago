@@ -1,0 +1,12 @@
+{
+  "name": "fushago",
+  "private": true,
+  "description": "Shortcuts, so you can run everything from the main folder.",
+  "scripts": {
+    "start": "node scripts/dev.js",
+    "phone": "node scripts/dev.js --phone",
+    "setup": "node scripts/setup.js",
+    "test": "npm test --prefix backend",
+    "lint": "npm run lint --prefix frontend"
+  }
+}

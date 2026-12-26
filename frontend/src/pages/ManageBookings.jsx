@@ -8,7 +8,8 @@ import { useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { euro, formatDateTime, formatDay, formatTime, todayLocal } from '../format.js';
-import { ErrorMessage, Loading } from '../components/Status.jsx';
+import { TimelineSkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage } from '../components/Status.jsx';
 import { StatusBadge } from './BookingDone.jsx';
 
 export default function ManageBookings() {
@@ -66,7 +67,7 @@ export default function ManageBookings() {
         <p className="muted">{date === todayLocal() ? 'Today' : formatDay(date)}</p>
       </div>
 
-      {!data && !error && <Loading />}
+      {!data && !error && <TimelineSkeleton />}
       {data?.venues.length === 0 && <p className="empty">You don't have any venues yet.</p>}
 
       {data?.venues.map((venue) => (

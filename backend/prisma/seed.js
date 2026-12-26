@@ -2,11 +2,14 @@
 // Run it with: npm run seed   (it DELETES all data first — development only!)
 //
 // Every test account uses the password: Password123!
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/db');
 const config = require('../src/config');
 const { todayLocal, addDays, localToUtc, HOUR_MS, DAY_MS } = require('../src/lib/time');
 const { activeSlotKey } = require('../src/lib/rules');
+const { savePhoto, deletePhoto } = require('../src/lib/photo-storage');
 
 const PASSWORD = 'Password123!';
 
@@ -14,6 +17,8 @@ async function main() {
   if (config.isProduction) throw new Error('The seed script deletes all data. Never run it in production.');
 
   // 1. Empty every table (children first, because of the links between tables).
+  for (const photo of await prisma.venuePhoto.findMany()) await deletePhoto(photo.fileName); // the picture files
+  await prisma.venuePhoto.deleteMany();
   await prisma.strike.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.recurringBooking.deleteMany();
@@ -68,7 +73,7 @@ async function main() {
     include: { pitches: { orderBy: { id: 'asc' } } },
   });
 
-  await prisma.venue.create({
+  const dardania = await prisma.venue.create({
     data: {
       ownerId: owner.id,
       name: 'Fusha Dardania',
@@ -97,6 +102,18 @@ async function main() {
     },
     include: { pitches: true },
   });
+
+  // Pictures for the venues: small drawings from prisma/seed-photos/.
+  const addPhotos = async (venue, ...names) => {
+    for (const name of names) {
+      const file = fs.readFileSync(path.join(__dirname, 'seed-photos', `${name}.webp`));
+      const fileName = await savePhoto(`data:image/webp;base64,${file.toString('base64')}`);
+      await prisma.venuePhoto.create({ data: { venueId: venue.id, fileName } });
+    }
+  };
+  await addPhotos(arena, 'outdoor-night', 'indoor-hall', 'goal-close');
+  await addPhotos(dardania, 'pitch-above');
+  await addPhotos(tetova, 'indoor-hall');
 
   // Hidden venues (rule 13): waiting for approval, and subscription ended.
   await prisma.venue.create({

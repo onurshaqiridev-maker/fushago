@@ -4,13 +4,12 @@
 // The back end checks the same thing again; this only gives a nicer experience.
 import { Link, Navigate, useLocation } from 'react-router';
 import { useAuth } from '../auth.jsx';
-import { Loading } from './Status.jsx';
 
-export default function RequireRole({ roles, children }) {
+export default function RequireRole({ roles, skeleton = null, children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) return <Loading />;
+  if (loading) return skeleton;
 
   if (!user) {
     const next = encodeURIComponent(location.pathname + location.search);

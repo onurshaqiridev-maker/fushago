@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api.js';
 import { euro, formatDateTime } from '../format.js';
-import { ErrorMessage, Loading } from '../components/Status.jsx';
+import { BookingsSkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage } from '../components/Status.jsx';
 import { StatusBadge } from './BookingDone.jsx';
 
 export default function MyBookings() {
@@ -17,7 +18,7 @@ export default function MyBookings() {
   }, []);
 
   if (error) return <ErrorMessage>{error}</ErrorMessage>;
-  if (!bookings) return <Loading />;
+  if (!bookings) return <BookingsSkeleton title="My bookings" />;
 
   const now = Date.now();
   const upcoming = bookings.filter((b) => new Date(b.endsAt) > now).reverse(); // soonest first

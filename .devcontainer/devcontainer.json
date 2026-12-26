@@ -11,9 +11,10 @@
   // 2. Every time you open it: start the back end and the website.
   "postAttachCommand": "bash .devcontainer/start.sh",
 
-  "forwardPorts": [5173, 3001],
+  "forwardPorts": [5173, 1080, 3001],
   "portsAttributes": {
     "5173": { "label": "FushaGo website", "onAutoForward": "openBrowser" },
+    "1080": { "label": "Emails from FushaGo (test inbox)", "onAutoForward": "silent" },
     "3001": { "label": "FushaGo back end", "onAutoForward": "silent" }
   },
 
