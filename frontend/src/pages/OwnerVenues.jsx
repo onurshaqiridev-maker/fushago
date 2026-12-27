@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api.js';
-import { ErrorMessage, Loading } from '../components/Status.jsx';
+import { BookingsSkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage } from '../components/Status.jsx';
 
 const STATUS_TEXT = {
   PENDING: 'Waiting for approval',
@@ -22,7 +23,7 @@ export default function OwnerVenues() {
   }, []);
 
   if (error) return <ErrorMessage>{error}</ErrorMessage>;
-  if (!venues) return <Loading />;
+  if (!venues) return <BookingsSkeleton title="My venues" />;
 
   return (
     <>

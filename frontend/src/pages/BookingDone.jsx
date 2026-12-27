@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { euro, formatDate, formatDateTime, formatTime } from '../format.js';
-import { ErrorMessage, Loading, SuccessMessage } from '../components/Status.jsx';
+import { SummarySkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage, SuccessMessage } from '../components/Status.jsx';
 
 // Rule 12: the WhatsApp message shows the per-person price (information only).
 function whatsAppLink(booking) {
@@ -38,7 +39,7 @@ export default function BookingDone() {
       </div>
     );
   }
-  if (!booking) return <Loading />;
+  if (!booking) return <SummarySkeleton />;
 
   const now = Date.now();
   const notStarted = new Date(booking.startsAt) > now;
@@ -85,7 +86,7 @@ export default function BookingDone() {
         <>
           <h1>Not booked</h1>
           <ErrorMessage>
-            The venue cancelled this booking{booking.cancelReason ? `: ${booking.cancelReason}` : '.'} This is not a strike for you.
+            The venue cancelled this booking{booking.cancelReason && `: ${booking.cancelReason.replace(/\.$/, '')}`}. This is not a strike for you.
           </ErrorMessage>
         </>
       )}
@@ -182,5 +183,6 @@ const STATUS_TEXT = {
 };
 
 export function StatusBadge({ status }) {
-  return <span className={`status status-${status.toLowerCase()}`}>{STATUS_TEXT[status] || status}</span>;
+  // key: when the status changes, React makes a new badge, so its little "pop" plays again
+  return <span key={status} className={`status status-${status.toLowerCase()}`}>{STATUS_TEXT[status] || status}</span>;
 }

@@ -4,7 +4,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { formatDateTime } from '../format.js';
-import { ErrorMessage, Loading, SuccessMessage } from '../components/Status.jsx';
+import { FormSkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage, SuccessMessage } from '../components/Status.jsx';
 
 export default function AdminSettings() {
   const [claudeKey, setClaudeKey] = useState(null); // { isSet, preview, updatedAt }
@@ -41,7 +42,7 @@ export default function AdminSettings() {
     }
   }
 
-  if (!claudeKey && !error) return <Loading />;
+  if (!claudeKey && !error) return <FormSkeleton fields={1} />;
 
   return (
     <>
@@ -50,7 +51,8 @@ export default function AdminSettings() {
       <div className="card form-card">
         <h2>Claude API</h2>
         <p className="muted">
-          The Claude API key for AI features. It is kept only on the server and is never shown in full again.
+          The Claude API key for “Describe your game” on Find a pitch. It is kept only on the server and is never shown in full again.
+          Without a key, players simply use the normal search.
         </p>
 
         {claudeKey && (

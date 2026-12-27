@@ -108,6 +108,20 @@ model Venue {
   staff        VenueStaff[]
   pitches      Pitch[]
   openingHours OpeningHours[]
+  photos       VenuePhoto[]
+}
+
+// A photo of a venue (flow 3, step 1). The picture itself is a file in
+// backend/uploads/ (see src/lib/photo-storage.js); here we keep only its name.
+model VenuePhoto {
+  id        Int      @id @default(autoincrement())
+  venueId   Int
+  fileName  String   @unique
+  createdAt DateTime @default(now())
+
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId])
 }
 
 // Links a STAFF user to the venue they work at.

@@ -151,7 +151,7 @@ Money is always in **euro cents** (whole numbers).
 | **Approve / decline** a request | ❌ | ❌ | ✅ own venues only | ❌ | ❌ |
 
 **Safety rules:**
-- Sign-up **always** creates a `PLAYER`. If someone sends `"role": "ADMIN"` it is ignored. Owner, staff and admin accounts are created by the seed script for now (owner sign-up belongs to Flow 3).
+- Sign-up **always** creates a `PLAYER`. If someone sends `"role": "ADMIN"` it is ignored. Owners sign up at `/owner/signup` (Flow 3); staff and admin accounts are created by the seed script.
 - "Own data only" is enforced **inside the database query** (e.g. `where: { playerId: me.id }`), not by hiding buttons.
 - Passwords are stored only as **bcrypt hashes**, never as plain text.
 
@@ -177,4 +177,6 @@ Migration: `backend/prisma/migrations/20261206123529_auth_and_booking_slot/`.
 - Owner sign-up, creating venues/pitches/prices/opening hours, admin approval (Flow 3).
 - Walk-in / phone bookings by staff, no-shows, slot blocking screens.
 - Password reset, changing account details.
-- Sending real emails: in development, emails are **printed in the back-end terminal** (with the link to click).
+- Payment online (not in version 1).
+
+**Added later:** emails are now really sent, in development to a test inbox, and the AI helper "Describe your game" on `/find` can fill in the search for the player. See [integrations.md](integrations.md).

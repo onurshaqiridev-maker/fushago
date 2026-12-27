@@ -2,14 +2,12 @@
 // (see app.js). Every query is limited to the signed-in player's own bookings.
 const express = require('express');
 const prisma = require('../db');
-const config = require('../config');
 const { HttpError, asyncHandler } = require('../lib/errors');
-const { HOUR_MS, TIME_ZONE, localParts } = require('../lib/time');
+const { HOUR_MS, localParts } = require('../lib/time');
 const { oneAtATime } = require('../lib/queue');
 const { playerNeedsApproval } = require('../lib/strikes');
-const { sendEmail } = require('../lib/mailer');
 const { bookingInclude, bookingView } = require('../lib/booking-view');
-const { emailOwnerPlayerCancelled, emailPlayerCancelled } = require('../lib/flow2-emails');
+const emails = require('../lib/emails');
 const rules = require('../lib/rules');
 const v = require('../lib/validate');
 
@@ -105,8 +103,13 @@ router.post(
       throw error;
     }
 
-    await sendBookingEmail(player, booking);
-    if (booking.status === 'PENDING') await sendRequestEmailToOwner(pitch.venue.owner, player, booking);
+    // Flow 1, step 7: tell the player (and, for a request, also the owner).
+    if (booking.status === 'PENDING') {
+      await emails.emailRequestSent(player, booking);
+      await emails.emailOwnerNewRequest(pitch.venue.owner, player, booking);
+    } else {
+      await emails.emailBookingConfirmed(player, booking);
+    }
     res.status(201).json({ booking: bookingView(booking) });
   }),
 );
@@ -194,8 +197,8 @@ router.post(
       }
     });
 
-    await emailPlayerCancelled(booking, { late });
-    await emailOwnerPlayerCancelled(booking, { late });
+    await emails.emailPlayerCancelled(booking, { late });
+    await emails.emailOwnerPlayerCancelled(booking, { late });
 
     const updated = await prisma.booking.findUnique({ where: { id: booking.id }, include: bookingInclude });
     res.json({ booking: bookingView(updated), strike: late ? rules.LATE_CANCEL_POINTS : 0 });
@@ -219,55 +222,5 @@ router.post(
     res.json({ booking: bookingView(updated) });
   }),
 );
-
-// Flow 1, step 7: confirmation email.
-async function sendBookingEmail(player, booking) {
-  const when = booking.startsAt.toLocaleString('en-GB', {
-    timeZone: TIME_ZONE,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  const price = (booking.priceCents / 100).toFixed(2);
-  const intro =
-    booking.status === 'PENDING'
-      ? 'Your booking request was sent. The venue must approve it, and we will let you know.'
-      : 'Your booking is confirmed. See you on the pitch! ⚽';
-  await sendEmail({
-    to: player.email,
-    subject: `FushaGo: ${booking.pitch.venue.name}, ${when}`,
-    text:
-      `Hi ${player.name},\n\n${intro}\n\n` +
-      `Venue: ${booking.pitch.venue.name}, ${booking.pitch.venue.address}\n` +
-      `Pitch: ${booking.pitch.name}\nWhen:  ${when}\nPrice: €${price} (pay at the venue)\n\n` +
-      `See your booking: ${config.frontendUrl}/bookings/${booking.id}`,
-  });
-}
-
-// "Tuesday 8 December at 19:00" in local time.
-function formatWhen(moment) {
-  return moment.toLocaleString('en-GB', {
-    timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-  });
-}
-
-// Rule 7: tell the venue owner a request is waiting for their answer.
-async function sendRequestEmailToOwner(owner, player, booking) {
-  const when = formatWhen(booking.startsAt);
-  await sendEmail({
-    to: owner.email,
-    subject: `FushaGo: new booking request – ${booking.pitch.venue.name}, ${when}`,
-    text:
-      `Hi ${owner.name},\n\n` +
-      `${player.name} asked to book ${booking.pitch.name} at ${booking.pitch.venue.name}.\n` +
-      'This player had no-shows or late cancellations recently, so you decide.\n\n' +
-      `When:  ${when}\nPrice: €${(booking.priceCents / 100).toFixed(2)}\nPhone: ${player.phone}\n\n` +
-      `Please answer by ${formatWhen(rules.requestAnswerDeadline(booking.startsAt))}. ` +
-      'If you don\'t, the request is declined automatically.\nApprove or decline here:\n' +
-      `${config.frontendUrl}/manage/bookings`,
-  });
-}
 
 module.exports = router;

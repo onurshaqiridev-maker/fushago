@@ -1,12 +1,14 @@
 // The frame around every app screen: header with logo and menu, then the page.
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import { api } from '../api.js';
+import ErrorBoundary from './ErrorBoundary.jsx';
 
 export default function Layout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   async function handleSignOut() {
     await signOut();
@@ -42,7 +44,8 @@ export default function Layout() {
       {user && !user.emailVerified && <ConfirmEmailBanner email={user.email} />}
 
       <main className="container">
-        <Outlet />
+        {/* key: opening another page clears an old error */}
+        <ErrorBoundary key={pathname}><Outlet /></ErrorBoundary>
       </main>
     </div>
   );

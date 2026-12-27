@@ -5,7 +5,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { bookableDates, euro, formatDay, formatTime, todayLocal } from '../format.js';
-import { ErrorMessage, Loading } from '../components/Status.jsx';
+import { SlotsSkeleton, VenueSkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage } from '../components/Status.jsx';
+import VenuePhoto from '../components/VenuePhoto.jsx';
 
 const STATE_LABEL = { taken: 'Taken', blocked: 'Closed', unavailable: '—' };
 
@@ -15,6 +17,7 @@ export default function VenuePage() {
   const navigate = useNavigate();
   const { user } = useAuth(); // slots depend on who is signed in (rule 7)
   const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const dates = bookableDates();
@@ -23,11 +26,12 @@ export default function VenuePage() {
 
   useEffect(() => {
     let cancelled = false;
-    setData(null);
+    setLoading(true); // keep the venue's name and photo while a new day loads
     setError('');
     api(`/venues/${venueId}/slots?date=${date}`)
       .then((result) => !cancelled && setData(result))
-      .catch((err) => !cancelled && setError(err.message));
+      .catch((err) => !cancelled && setError(err.message))
+      .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
@@ -38,6 +42,9 @@ export default function VenuePage() {
     navigate(`/book?venue=${venueId}&pitch=${pitch.id}&start=${encodeURIComponent(slot.startsAt)}`);
   }
 
+  if (!data && !error) return <VenueSkeleton />;
+  const photos = data?.venue.photos || [];
+
   return (
     <>
       <Link to={data ? `/find?city=${encodeURIComponent(data.venue.city)}&date=${date}` : '/find'} className="back">
@@ -45,12 +52,13 @@ export default function VenuePage() {
       </Link>
 
       <ErrorMessage>{error}</ErrorMessage>
-      {!data && !error && <Loading />}
 
       {data && (
         <>
+          {photos.length > 0 && <VenuePhoto className="venue-cover" url={photos[0].url} alt={`Photo of ${data.venue.name}`} eager />}
           <h1>{data.venue.name}</h1>
-          <p className="muted">{data.venue.address} · {data.venue.phone}</p>
+          <p className="muted">{data.venue.address} · <a href={`tel:${data.venue.phone}`}>{data.venue.phone}</a></p>
+          {data.venue.description && <p className="venue-description">{data.venue.description}</p>}
 
           {data.needsApproval && (
             <p className="alert alert-info">
@@ -67,7 +75,8 @@ export default function VenuePage() {
               onClick={() => setParams({ date: dates[dayIndex + 1] })} aria-label="Next day">→</button>
           </div>
 
-          {data.pitches.map((pitch) => (
+          {loading && data.pitches.map((pitch) => <SlotsSkeleton key={pitch.id} />)}
+          {!loading && !error && data.pitches.map((pitch) => (
             <section key={pitch.id} className="card">
               <h2>{pitch.name}</h2>
               <p className="muted">
@@ -94,6 +103,15 @@ export default function VenuePage() {
               )}
             </section>
           ))}
+
+          {photos.length > 1 && (
+            <>
+              <h2>More photos</h2>
+              <div className="photo-grid">
+                {photos.slice(1).map((p) => <VenuePhoto key={p.id} className="venue-photo" url={p.url} alt={`Photo of ${data.venue.name}`} />)}
+              </div>
+            </>
+          )}
         </>
       )}
     </>

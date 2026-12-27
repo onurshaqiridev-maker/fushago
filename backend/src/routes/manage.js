@@ -6,15 +6,11 @@
 const express = require('express');
 const prisma = require('../db');
 const { HttpError, asyncHandler } = require('../lib/errors');
-const { todayLocal, addDays, localToUtc, isValidDateString } = require('../lib/time');
-const { emailRequestAnswer } = require('../lib/request-emails');
-const { emailPlayerOwnerCancelled } = require('../lib/flow2-emails');
+const { HOUR_MS, todayLocal, addDays, localToUtc, isValidDateString } = require('../lib/time');
+const emails = require('../lib/emails');
 const { requireRole } = require('../middleware/auth');
 const v = require('../lib/validate');
 const { requestAnswerDeadline, REQUEST_ANSWER_HOURS_BEFORE, markWindowError, NO_SHOW_POINTS } = require('../lib/rules');
-const { sendEmail } = require('../lib/mailer');
-const { TIME_ZONE } = require('../lib/time');
-const { HOUR_MS } = require('../lib/time');
 
 const router = express.Router();
 
@@ -145,7 +141,7 @@ router.post(
 
     const booking = await answerRequest(id, { status: 'CONFIRMED' });
 
-    await emailRequestAnswer(request, 'approved', `Good news! ${request.pitch.venue.name} approved your booking. See you on the pitch! ⚽`);
+    await emails.emailRequestApproved(request);
     res.json({ booking: manageView(booking, booking.pitch, booking.pitch.venue) });
   }),
 );
@@ -171,13 +167,7 @@ router.post(
       cancelReason: reason,
     });
 
-    await emailRequestAnswer(
-      request,
-      'declined',
-      `${request.pitch.venue.name} could not accept your booking request.` +
-        (reason ? `\nReason: ${reason}` : '') +
-        '\n\nThe slot is free again. You can pick another time on FushaGo.',
-    );
+    await emails.emailRequestDeclined(request, reason);
     res.json({ booking: manageView(booking, booking.pitch, booking.pitch.venue) });
   }),
 );
@@ -209,7 +199,7 @@ router.post(
     });
     if (count === 0) throw new HttpError(409, 'This booking is already cancelled or finished.');
 
-    if (booking.player) await emailPlayerOwnerCancelled(booking, reason); // walk-ins have no email
+    if (booking.player) await emails.emailPlayerOwnerCancelled(booking, reason); // walk-ins have no email
     const updated = await prisma.booking.findUnique({
       where: { id },
       include: { player: playerSelect, pitch: { include: { venue: true } } },
@@ -242,19 +232,7 @@ async function markGame(req, status) {
     }
   });
 
-  if (status === 'NO_SHOW' && booking.player) {
-    const when = booking.startsAt.toLocaleString('en-GB', {
-      timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-    });
-    await sendEmail({
-      to: booking.player.email,
-      subject: `FushaGo: marked as no-show (${when})`,
-      text:
-        `Hi ${booking.player.name},\n\n${booking.pitch.venue.name} marked your booking on ${when} as a no-show.\n` +
-        'This counts as 1 strike. With 2 strikes within 60 days, venues must approve your next bookings.\n' +
-        `If this is a mistake, call the venue: ${booking.pitch.venue.phone}`,
-    });
-  }
+  if (status === 'NO_SHOW' && booking.player) await emails.emailNoShow(booking);
 
   const updated = await prisma.booking.findUnique({
     where: { id },

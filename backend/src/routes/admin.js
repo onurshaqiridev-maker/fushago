@@ -4,10 +4,10 @@
 // The full key is never sent back to the browser, only a short preview.
 const express = require('express');
 const prisma = require('../db');
-const config = require('../config');
 const { HttpError, asyncHandler } = require('../lib/errors');
-const { sendEmail } = require('../lib/mailer');
+const { emailVenueApproved } = require('../lib/emails');
 const { trialEnd } = require('../lib/rules');
+const { photoView } = require('../lib/photo-storage');
 const v = require('../lib/validate');
 
 const router = express.Router();
@@ -60,6 +60,7 @@ function adminVenueView(venue) {
     trialEndsAt: venue.trialEndsAt,
     createdAt: venue.createdAt,
     owner: { name: venue.owner.name, email: venue.owner.email, phone: venue.owner.phone },
+    photos: venue.photos.map(photoView), // so the admin can check them before approving
     pitchCount: venue.pitches.length,
     hasOpeningHours: venue.openingHours.length > 0,
   };
@@ -69,6 +70,7 @@ const adminVenueInclude = {
   owner: { select: { name: true, email: true, phone: true } },
   pitches: { select: { id: true } },
   openingHours: { select: { id: true } },
+  photos: { orderBy: { id: 'asc' } },
 };
 
 // GET /api/admin/venues?status=PENDING   (no status → all)
@@ -103,14 +105,7 @@ router.post('/venues/:venueId/approve', asyncHandler(async (req, res) => {
     include: adminVenueInclude,
   });
 
-  await sendEmail({
-    to: venue.owner.email,
-    subject: `FushaGo: ${venue.name} is approved 🎉`,
-    text:
-      `Hi ${venue.owner.name},\n\n${venue.name} is now visible to players on FushaGo.\n` +
-      (firstApproval ? `Your free trial runs until ${updated.trialEndsAt.toISOString().slice(0, 10)}.\n` : '') +
-      `\nSee your bookings: ${config.frontendUrl}/manage/bookings`,
-  });
+  await emailVenueApproved(venue, firstApproval ? updated.trialEndsAt : null);
   res.json({ venue: adminVenueView(updated) });
 }));
 

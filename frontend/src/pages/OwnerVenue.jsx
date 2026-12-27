@@ -1,11 +1,14 @@
 // Flow 3, steps 1–4: the owner sets up one venue.
-// Sections: details, opening hours, pitches and prices, weekly teams, closed times (rule 10).
+// Sections: details, photos, opening hours, pitches and prices, weekly teams, closed times (rule 10).
 // Every section saves on its own. The back end checks everything again.
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
 import { euro, formatDateTime, todayLocal } from '../format.js';
-import { ErrorMessage, Loading, SuccessMessage } from '../components/Status.jsx';
+import { shrinkPhoto } from '../shrink-photo.js';
+import { FormSkeleton } from '../components/Skeleton.jsx';
+import { ErrorMessage, SuccessMessage } from '../components/Status.jsx';
+import VenuePhoto from '../components/VenuePhoto.jsx';
 import { VenueFields } from './OwnerVenues.jsx';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -37,7 +40,7 @@ export default function OwnerVenue() {
   }, [load]);
 
   if (error && !venue) return <ErrorMessage>{error}</ErrorMessage>;
-  if (!venue) return <Loading />;
+  if (!venue) return <FormSkeleton fields={5} wide />;
 
   return (
     <>
@@ -53,6 +56,7 @@ export default function OwnerVenue() {
       {venue.status === 'SUSPENDED' && <ErrorMessage>Suspended by FushaGo: players can't see it. Contact us.</ErrorMessage>}
 
       <DetailsSection venue={venue} onSaved={load} />
+      <PhotosSection venue={venue} onSaved={load} />
       <HoursSection venue={venue} onSaved={load} />
       <PitchesSection venue={venue} onSaved={load} />
       {venue.pitches.length > 0 && <WeeklySection venue={venue} onSaved={load} />}
@@ -105,7 +109,53 @@ function DetailsSection({ venue, onSaved }) {
   );
 }
 
-// ---------- 2. Opening hours ----------
+// ---------- 2. Photos ----------
+const MAX_PHOTOS = 4;
+
+function PhotosSection({ venue, onSaved }) {
+  const { busy, error, message, run } = useSaver(onSaved);
+
+  async function add(event) {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+    await run(async () => {
+      const image = await shrinkPhoto(file);
+      return api(`/owner/venues/${venue.id}/photos`, { method: 'POST', body: { image } });
+    }, 'Photo added.');
+    input.value = ''; // so the same photo can be chosen again
+  }
+
+  return (
+    <section className="card">
+      <h2>2. Photos</h2>
+      <p className="muted">Up to {MAX_PHOTOS}. The first photo is the one players see in the list.</p>
+      {venue.photos.length > 0 && (
+        <ul className="photo-grid">
+          {venue.photos.map((photo, i) => (
+            <li key={photo.id}>
+              <VenuePhoto className="venue-photo" url={photo.url} alt={`Photo ${i + 1} of ${venue.name}`} />
+              <button type="button" className="btn btn-secondary" disabled={busy} aria-label={`Delete photo ${i + 1}`}
+                onClick={() => run(() => api(`/owner/photos/${photo.id}`, { method: 'DELETE' }), 'Photo deleted.')}>
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorMessage>{error}</ErrorMessage>
+      <SuccessMessage>{message}</SuccessMessage>
+      {venue.photos.length < MAX_PHOTOS && (
+        <label className={`btn btn-secondary file-button ${busy ? 'is-busy' : ''}`}>
+          {busy ? 'Saving…' : 'Add a photo'}
+          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={add} />
+        </label>
+      )}
+    </section>
+  );
+}
+
+// ---------- 3. Opening hours ----------
 function HoursSection({ venue, onSaved }) {
   // One row per day: open or closed, from, until.
   const [days, setDays] = useState(() =>
@@ -125,7 +175,7 @@ function HoursSection({ venue, onSaved }) {
 
   return (
     <form className="card" onSubmit={save}>
-      <h2>2. Opening hours</h2>
+      <h2>3. Opening hours</h2>
       <p className="muted">Games are 1 hour. The last game starts 1 hour before closing.</p>
       <div className="hours-table">
         {WEEK_ORDER.map((d) => (
@@ -157,11 +207,11 @@ function HoursSection({ venue, onSaved }) {
   );
 }
 
-// ---------- 3. Pitches and prices ----------
+// ---------- 4. Pitches and prices ----------
 function PitchesSection({ venue, onSaved }) {
   return (
     <section className="card">
-      <h2>3. Pitches and prices</h2>
+      <h2>4. Pitches and prices</h2>
       <p className="muted">A new price only counts for new bookings. Existing bookings keep their price.</p>
       {venue.pitches.map((pitch) => <PitchForm key={pitch.id} pitch={pitch} onSaved={onSaved} />)}
       <PitchForm venueId={venue.id} onSaved={onSaved} />
@@ -239,7 +289,7 @@ function PitchForm({ pitch, venueId, onSaved }) {
   );
 }
 
-// ---------- 4. Weekly teams (flow 3, step 4) ----------
+// ---------- 5. Weekly teams (flow 3, step 4) ----------
 function WeeklySection({ venue, onSaved }) {
   const [form, setForm] = useState({ pitchId: venue.pitches[0].id, teamName: '', dayOfWeek: 2, startHour: 20, startDate: todayLocal(), endDate: '' });
   const { busy, error, message, run } = useSaver(onSaved);
@@ -259,7 +309,7 @@ function WeeklySection({ venue, onSaved }) {
 
   return (
     <section className="card">
-      <h2>4. Weekly teams</h2>
+      <h2>5. Weekly teams</h2>
       <p className="muted">Regular teams that play every week at the same time. Their games are booked automatically, 2 weeks ahead.</p>
 
       {weekly.length > 0 && (
@@ -309,7 +359,7 @@ function WeeklySection({ venue, onSaved }) {
   );
 }
 
-// ---------- 5. Closed times (rule 10) ----------
+// ---------- 6. Closed times (rule 10) ----------
 function BlocksSection({ venue, onSaved }) {
   const [form, setForm] = useState({ pitchId: venue.pitches[0].id, date: todayLocal(), fromHour: 18, toHour: 22, reason: '' });
   const { busy, error, message, run } = useSaver(onSaved);
@@ -324,7 +374,7 @@ function BlocksSection({ venue, onSaved }) {
 
   return (
     <section className="card">
-      <h2>5. Close a pitch for a while</h2>
+      <h2>6. Close a pitch for a while</h2>
       <p className="muted">For maintenance or a tournament. Hours that already have a booking can't be closed: cancel that booking first.</p>
 
       {blocks.length > 0 && (
